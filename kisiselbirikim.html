@@ -49,7 +49,7 @@
         .tab-panel[hidden] { display:none !important; }
         .sidebar-toggle { margin-top: 20px; padding: 12px; border: 1px solid #34445c; border-radius: 10px; background: #202f44; font-size: .78rem; line-height: 1.4; }
         .sidebar-toggle label { color: #e5eaf2; font-size: .78rem; display: inline; }
-        .sidebar-toggle input { vertical-align: middle; margin-right: 6px; }
+        .sidebar-toggle input { vertical-align: middle; margin-right: 6px; cursor: pointer; }
         .sidebar-back { display: block; margin: 18px 10px 0; color: #b8c4d6; text-decoration: none; font-size: .82rem; }
         .history-copy-section { margin-top:24px; padding-top:18px; border-top:1px solid #e7ebf1; }
         .history-copy-section .section-heading { margin-bottom:5px; }
@@ -62,16 +62,27 @@
         .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; }
         .section-heading h2 { border: 0; padding: 0; margin: 0; font-size: 1.1rem; color: #263449; }
         .dashboard-section { scroll-margin-top: 20px; }
-        
-        .card { background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 1.5rem; }
-        h2 { margin-top: 0; color: #2d3748; border-bottom: 2px solid #d69e2e; padding-bottom: 8px; display:flex; justify-content:space-between; align-items:center; font-size: 1.4rem; flex-wrap: wrap; gap: 10px; }
-        
-        .nav-links { font-size: 0.85rem; display: flex; gap: 12px; align-items: center; }
-        .nav-links a { text-decoration: none; font-weight: bold; padding: 4px 8px; border-radius: 4px; transition: background 0.2s; }
-        .nav-links a:hover { background: #edf2f7; }
 
-        .auto-pay-box { background: #fffaf0; border: 1px solid #d69e2e; padding: 10px; border-radius: 8px; font-weight: bold; font-size: 0.9rem; color: #744210; margin-bottom: 1rem; display: flex; align-items: center; gap: 10px; }
-        .auto-pay-box input { transform: scale(1.3); cursor: pointer; }
+        .card { background: white; padding: 22px; border-radius: 14px; box-shadow: 0 5px 20px rgba(28,42,62,.045); border: 1px solid #e7ebf1; margin-bottom: 20px; }
+        h2 { margin-top: 0; color: #2d3748; border-bottom: 2px solid #d69e2e; padding-bottom: 8px; display:flex; justify-content:space-between; align-items:center; font-size: 1.4rem; flex-wrap: wrap; gap: 10px; }
+
+        .auto-pay-box { margin: 0; padding: 0; border: 0; background: transparent; color: inherit; display: block; font-size: inherit; }
+
+        .smart-start-hint {
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 0.84rem;
+            line-height: 1.45;
+            margin-bottom: 14px;
+            border: 1px solid #bee3f8;
+            background: #ebf8ff;
+            color: #2b6cb0;
+        }
+        .smart-start-hint.shifted {
+            border-color: #f6ad55;
+            background: #fffaf0;
+            color: #744210;
+        }
 
         .balances-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin: 0 0 22px; }
         .balance-card { background: white; padding: 18px; border-radius: 12px; border: 1px solid #e6eaf0; box-shadow: 0 5px 18px rgba(28,42,62,.04); text-align: left; }
@@ -83,21 +94,23 @@
 
         .form-group { margin-bottom: 15px; }
         label { display: block; font-weight: bold; margin-bottom: 5px; color: #4a5568; font-size: 0.9rem; }
-        input[type="text"], input[type="number"], input[type="date"], select { width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; box-sizing: border-box; }
-        .btn { background: #d69e2e; color: white; border: none; padding: 10px 15px; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; font-size: 1rem;}
+        input[type="text"], input[type="number"], input[type="date"], select { width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; box-sizing: border-box; font: inherit; }
+        .btn { background: #d69e2e; color: white; border: none; padding: 10px 15px; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; font-size: 1rem; transition: opacity .15s, background .15s; }
         .btn:hover { background: #b7791f; }
-        
+        .btn:disabled { opacity: 0.65; cursor: not-allowed; }
+
         .user-checkbox-group { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 5px; }
-        .user-checkbox-group label { background: #edf2f7; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: normal; border: 1px solid #cbd5e0;}
-        
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem;}
+        .user-checkbox-group label { background: #edf2f7; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: normal; border: 1px solid #cbd5e0; display: inline-flex; align-items: center; gap: 6px; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
         th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e2e8f0; }
         th { background: #f7fafc; color: #4a5568; }
-        .badge { padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 0.75rem; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 0.75rem; display: inline-block; }
         .badge-add { background: #c6f6d5; color: #22543d; }
         .badge-sub { background: #fed7d7; color: #9b2c2c; }
         .badge-debt { background: #feebc8; color: #744210; }
-        .btn-mini { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size:0.8rem; }
+        .btn-mini { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.8rem; }
+        .btn-mini:disabled { opacity: 0.9; }
         .btn-edit { background: #ecc94b; color: #744210; }
         .btn-del { background: #fc8181; color: white; }
         .btn-pdf { background: #e53e3e; color: white; }
@@ -110,10 +123,9 @@
         .summary-item span { font-weight: bold; font-size: 1.15rem; display:inline-block; margin-top:5px; }
         .overall-summary { margin: 0 0 26px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
         .summary-item small { display:block; color:#718096; margin-top:3px; }
-        .card { background: white; padding: 22px; border-radius: 14px; box-shadow: 0 5px 20px rgba(28,42,62,.045); border: 1px solid #e7ebf1; margin-bottom: 20px; }
-        .auto-pay-box { margin: 0; padding: 0; border: 0; background: transparent; color: inherit; display: block; font-size: inherit; }
-        .auto-pay-box input { transform: none; }
-        .nav-links { display: none; }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
         @media (max-width: 900px) {
             .app-shell { display:block; }
             .sidebar { position: relative; width: 100%; height:auto; padding: 14px 16px; }
@@ -129,6 +141,7 @@
         @media (max-width: 600px) {
             .container { padding: 18px 12px; }
             .card { padding: 15px; }
+            .grid-2 { grid-template-columns: 1fr; }
             .balances-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap:9px; }
             .balance-card { padding:13px 11px; }
             .overall-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap:9px; }
@@ -194,12 +207,12 @@
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
                 <h3 id="tableTitle" style="margin:0; color:#2d3748;">🗓️ Taksit Ödeme Tablosu</h3>
                 <div style="display:flex; gap:6px; align-items:center;">
-                    <button class="btn-mini" style="background:#4a5568; color:white;" onclick="changeDisplayMonth(-1)">⬅️ Önceki Dönem</button>
-                    <button class="btn-mini" style="background:#cbd5e0; color:#2d3748;" onclick="resetDisplayMonth()">📅 Güncel Ay</button>
-                    <button class="btn-mini" style="background:#4a5568; color:white;" onclick="changeDisplayMonth(1)">Sonraki Dönem ➡️</button>
+                    <button type="button" class="btn-mini" style="background:#4a5568; color:white;" onclick="changeDisplayMonth(-1)">⬅️ Önceki Dönem</button>
+                    <button type="button" class="btn-mini" style="background:#cbd5e0; color:#2d3748;" onclick="resetDisplayMonth()">📅 Güncel Ay</button>
+                    <button type="button" class="btn-mini" style="background:#4a5568; color:white;" onclick="changeDisplayMonth(1)">Sonraki Dönem ➡️</button>
                 </div>
             </div>
-            
+
             <div style="overflow-x:auto;">
                 <table>
                     <thead>
@@ -224,16 +237,16 @@
         <section class="card dashboard-section tab-panel" id="shared-expense" data-title="Ortak Harcama" data-description="Bir harcamayı seçtiğiniz kişiler arasında taksitlendirerek paylaşın." hidden>
             <h3 style="margin-top:0; color:#2d3748;">🛒 Toplu Harcama Taksitlendir (Ortak)</h3>
             <div class="form-group">
-                <label>Açıklama (Örn: Ev Eşyası Ortak):</label>
+                <label for="sharedDesc">Açıklama (Örn: Ev Eşyası Ortak):</label>
                 <input type="text" id="sharedDesc" placeholder="Harcama açıklaması">
             </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="grid-2">
                 <div class="form-group">
-                    <label>Toplam Tutar (TL):</label>
-                    <input type="number" id="sharedAmount" placeholder="Toplam tutar">
+                    <label for="sharedAmount">Toplam Tutar (TL):</label>
+                    <input type="number" step="0.01" id="sharedAmount" placeholder="Toplam tutar">
                 </div>
                 <div class="form-group">
-                    <label>Taksit Sayısı (Ay):</label>
+                    <label for="sharedInstallments">Taksit Sayısı (Ay):</label>
                     <input type="number" id="sharedInstallments" value="6" min="1" placeholder="Örn: 6">
                 </div>
             </div>
@@ -241,7 +254,8 @@
                 <label>Bölüştürülecek Kişiler:</label>
                 <div class="user-checkbox-group" id="sharedUsersDiv"></div>
             </div>
-            <button class="btn" onclick="saveSharedExpense()">Seçili Kişilere Taksit/Borç Olarak Ekle</button>
+            <div id="sharedStartHint" class="smart-start-hint" aria-live="polite"></div>
+            <button type="button" id="sharedSaveBtn" class="btn" onclick="saveSharedExpense()">Seçili Kişilere Taksit/Borç Olarak Ekle</button>
             <div class="history-copy-section">
                 <div class="section-heading"><h3>📋 Geçmiş İşlemler Tablosu</h3><button type="button" class="btn-mini" style="background:#edf2f7;color:#34445b;" onclick="showPanel('transaction-history')">Filtreleri ve tüm kayıtları aç</button></div>
                 <p class="history-copy-note">Geçmiş İşlemler sekmesindeki seçili filtre ve sayfa burada da gösterilir.</p>
@@ -249,16 +263,16 @@
             </div>
         </section>
 
-        <section class="card dashboard-section tab-panel" id="manual-entry" data-title="Manuel Birikim / Borç İşlemi" data-description="Bir kişiye birikim ekleyin, düşürün veya borç kaydı girin." hidden>
+        <section class="card dashboard-section tab-panel" id="manual-entry" data-title="Manuel Birikim / Borç İşlemi" data-description="Bir kişiye birikim ekleyin, düşürün veya borç/taksit kaydı girin." hidden>
             <h3 style="margin-top:0; color:#2d3748;">✍️ Manuel Birikim / Taksit Girişi</h3>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="grid-2">
                 <div class="form-group">
-                    <label>Kullanıcı:</label>
-                    <select id="manualUser"></select>
+                    <label for="manualUser">Kullanıcı:</label>
+                    <select id="manualUser" onchange="updateManualStartHint()"></select>
                 </div>
                 <div class="form-group">
-                    <label>İşlem Türü:</label>
-                    <select id="manualType">
+                    <label for="manualType">İşlem Türü:</label>
+                    <select id="manualType" onchange="onManualTypeChange()">
                         <option value="birikim_ekle">Birikim Ekle (+)</option>
                         <option value="birikim_dus">Birikimden Düş (-)</option>
                         <option value="taksit_ekle">Borç / Taksit Ekle</option>
@@ -266,21 +280,26 @@
                     </select>
                 </div>
             </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="grid-2">
                 <div class="form-group">
-                    <label>Tutar (TL):</label>
-                    <input type="number" id="manualAmount" placeholder="0">
+                    <label for="manualAmount">Tutar (TL):</label>
+                    <input type="number" step="0.01" id="manualAmount" placeholder="0">
                 </div>
                 <div class="form-group">
-                    <label>Tarih:</label>
-                    <input type="date" id="manualDate">
+                    <label for="manualDate">Tarih:</label>
+                    <input type="date" id="manualDate" onchange="updateManualStartHint()">
                 </div>
+            </div>
+            <div class="form-group" id="manualInstallmentsGroup" hidden>
+                <label for="manualInstallments">Taksit Sayısı (Ay) — Tek seferlik borç için 1 bırakın:</label>
+                <input type="number" id="manualInstallments" value="1" min="1" placeholder="1">
             </div>
             <div class="form-group">
-                <label>Açıklama:</label>
+                <label for="manualDesc">Açıklama:</label>
                 <input type="text" id="manualDesc" placeholder="İşlem açıklaması">
             </div>
-            <button class="btn" style="background:#319795;" onclick="saveManualTx()">İşlemi Kaydet</button>
+            <div id="manualStartHint" class="smart-start-hint" hidden aria-live="polite"></div>
+            <button type="button" id="manualSaveBtn" class="btn" style="background:#319795;" onclick="saveManualTx()">İşlemi Kaydet</button>
             <div class="history-copy-section">
                 <div class="section-heading"><h3>📋 Geçmiş İşlemler Tablosu</h3><button type="button" class="btn-mini" style="background:#edf2f7;color:#34445b;" onclick="showPanel('transaction-history')">Filtreleri ve tüm kayıtları aç</button></div>
                 <p class="history-copy-note">Geçmiş İşlemler sekmesindeki seçili filtre ve sayfa burada da gösterilir.</p>
@@ -291,18 +310,18 @@
         <section class="card dashboard-section tab-panel" id="transaction-history" data-title="İşlem Geçmişi ve Raporlar" data-description="Kayıtları kişi, işlem türü ve tarihe göre filtreleyin; PDF raporu alın." hidden>
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
                 <h3 style="margin:0; color:#2d3748;">📋 Geçmiş İşlemler</h3>
-                <button class="btn-mini btn-pdf" style="padding:8px 14px; font-size:0.85rem;" onclick="exportPDF()">📄 PDF Rapor Al</button>
+                <button type="button" class="btn-mini btn-pdf" style="padding:8px 14px; font-size:0.85rem;" onclick="exportPDF()">📄 PDF Rapor Al</button>
             </div>
-            
+
             <div style="display:flex; gap:10px; margin-bottom:15px; align-items:flex-end; flex-wrap:wrap;">
                 <div style="flex:1; min-width:130px;">
-                    <label>Filtre (Kullanıcı):</label>
+                    <label for="filterUser">Filtre (Kullanıcı):</label>
                     <select id="filterUser" onchange="currentPage=1; renderHistory()">
                         <option value="all">Tümü</option>
                     </select>
                 </div>
                 <div style="flex:1; min-width:140px;">
-                    <label>İşlem Türü:</label>
+                    <label for="filterType">İşlem Türü:</label>
                     <select id="filterType" onchange="currentPage=1; renderHistory()">
                         <option value="all">Tüm İşlemler</option>
                         <option value="birikim_all">Tüm Birikim İşlemleri</option>
@@ -315,7 +334,7 @@
                     </select>
                 </div>
                 <div style="flex:1; min-width:140px;">
-                    <label>Hızlı Süre Filtresi:</label>
+                    <label for="filterRange">Hızlı Süre Filtresi:</label>
                     <select id="filterRange" onchange="applyQuickDateFilter()">
                         <option value="custom">Tüm Zamanlar / Özel</option>
                         <option value="current_month">Güncel Ay</option>
@@ -326,11 +345,11 @@
                     </select>
                 </div>
                 <div style="flex:1; min-width:120px;">
-                    <label>Başlangıç:</label>
+                    <label for="filterStart">Başlangıç:</label>
                     <input type="date" id="filterStart" onchange="document.getElementById('filterRange').value='custom'; currentPage=1; renderHistory()">
                 </div>
                 <div style="flex:1; min-width:120px;">
-                    <label>Bitiş:</label>
+                    <label for="filterEnd">Bitiş:</label>
                     <input type="date" id="filterEnd" onchange="document.getElementById('filterRange').value='custom'; currentPage=1; renderHistory()">
                 </div>
             </div>
@@ -347,9 +366,9 @@
             <div class="summary-box" id="filterSummaryBox"></div>
 
             <div style="display:flex; justify-content:space-between; align-items:center; margin-top:15px; border-top:1px solid #e2e8f0; padding-top:10px;">
-                <button class="btn-mini" style="background:#cbd5e0; color:#2d3748; padding:8px 15px;" onclick="prevPage()">⬅️ Önceki</button>
+                <button type="button" class="btn-mini" style="background:#cbd5e0; color:#2d3748; padding:8px 15px;" onclick="prevPage()">⬅️ Önceki</button>
                 <span id="pageInfo" style="font-weight:bold; font-size:0.85rem; color:#4a5568;">Sayfa 1 / 1</span>
-                <button class="btn-mini" style="background:#cbd5e0; color:#2d3748; padding:8px 15px;" onclick="nextPage()">Sonraki ➡️</button>
+                <button type="button" class="btn-mini" style="background:#cbd5e0; color:#2d3748; padding:8px 15px;" onclick="nextPage()">Sonraki ➡️</button>
             </div>
         </section>
       </main>
@@ -358,12 +377,57 @@
     <script>
         const PIN_CODE = "1234";
         const FIXED_ORDER = ['murat', 'hatunum', 'melek', 'emre', 'kerem'];
+
         let targetUsers = [];
         let transactions = [];
+        let transactionsLoaded = false;
         let userBalances = {};
-        let userUnpaidMonths = {};
-        let userScheduledMonths = {};
+        let userUnpaidMonthsCents = {};
+        let userScheduledMonthsCents = {};
+        let userRemainingDebtItems = {};
         let autoPayProcessing = false;
+        let paymentInProgress = false;
+
+        let currentPage = 1;
+        const itemsPerPage = 5;
+
+        // --- Kuruş (Integer Cents) Hassasiyet Yardımcıları ---
+        function toCents(val) {
+            if (typeof val === 'number') {
+                return Number.isFinite(val) ? Math.round(val * 100) : 0;
+            }
+            const normalized = String(val ?? '').trim().replace(',', '.');
+            const parsed = parseFloat(normalized);
+            return Number.isFinite(parsed) ? Math.round(parsed * 100) : 0;
+        }
+
+        function fromCents(cents) {
+            return Math.round(cents || 0) / 100;
+        }
+
+        function formatTL(cents) {
+            return `${fromCents(cents).toFixed(2)} TL`;
+        }
+
+        // --- Tarih Yardımcıları ---
+        function formatDateYMD(dateObj) {
+            const year = dateObj.getFullYear();
+            const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const day = String(dateObj.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function parseDateYMD(dateStr) {
+            const parts = String(dateStr || '').split('-').map(Number);
+            if (parts.length === 3 && !parts.some(Number.isNaN)) {
+                return new Date(parts[0], parts[1] - 1, parts[2]);
+            }
+            return new Date();
+        }
+
+        function getMonthKey(dateStr) {
+            return /^\d{4}-\d{2}/.test(dateStr || '') ? dateStr.substring(0, 7) : 'Bilinmeyen';
+        }
 
         function getCurrentRealMonthStr() {
             const d = new Date();
@@ -373,10 +437,6 @@
         }
 
         let selectedDisplayMonth = getCurrentRealMonthStr();
-
-        let currentPage = 1;
-        const itemsPerPage = 5;
-
         document.getElementById('manualDate').value = formatDateYMD(new Date());
 
         function escapeHTML(value) {
@@ -419,46 +479,33 @@
             });
         }
 
-        function formatDateYMD(dateObj) {
-            let year = dateObj.getFullYear();
-            let month = String(dateObj.getMonth() + 1).padStart(2, '0');
-            let day = String(dateObj.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
-        }
-
         function formatMonthTitle(yearMonthStr) {
             if (!/^\d{4}-\d{2}$/.test(yearMonthStr || '')) return yearMonthStr === 'Bilinmeyen' ? 'Tarihi bilinmiyor' : (yearMonthStr || '');
             const parts = yearMonthStr.split('-');
-            const date = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, 1);
+            const date = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, 1);
             return date.toLocaleString('tr-TR', { month: 'long', year: 'numeric' });
         }
 
         function getNextMonthStr(yearMonthStr) {
             const parts = yearMonthStr.split('-');
-            let year = parseInt(parts[0]);
-            let month = parseInt(parts[1]); 
-            let d = new Date(year, month, 1);
-            let y = d.getFullYear();
-            let m = String(d.getMonth() + 1).padStart(2, '0');
-            return `${y}-${m}`;
+            const year = parseInt(parts[0], 10);
+            const month = parseInt(parts[1], 10);
+            const d = new Date(year, month, 1);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
         }
 
         function isWithin7DaysOfRealMonthEnd() {
             const today = new Date();
             const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
-            const daysRemaining = lastDay - today.getDate();
-            return daysRemaining <= 7;
+            return (lastDay - today.getDate()) <= 7;
         }
 
         function changeDisplayMonth(direction) {
-            let parts = selectedDisplayMonth.split('-');
-            let year = parseInt(parts[0]);
-            let month = parseInt(parts[1]) - 1 + direction;
-
-            let d = new Date(year, month, 1);
-            let y = d.getFullYear();
-            let m = String(d.getMonth() + 1).padStart(2, '0');
-            selectedDisplayMonth = `${y}-${m}`;
+            const parts = selectedDisplayMonth.split('-');
+            const year = parseInt(parts[0], 10);
+            const month = parseInt(parts[1], 10) - 1 + direction;
+            const d = new Date(year, month, 1);
+            selectedDisplayMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
             calculateBalances();
         }
 
@@ -468,8 +515,8 @@
         }
 
         function addMonthsToDate(baseDateObj, monthsToAdd) {
-            let d = new Date(baseDateObj.getTime());
-            let targetDay = d.getDate();
+            const d = new Date(baseDateObj.getTime());
+            const targetDay = d.getDate();
             d.setMonth(d.getMonth() + monthsToAdd);
             if (d.getDate() !== targetDay) {
                 d.setDate(0);
@@ -491,20 +538,16 @@
                 startInput.value = formatDateYMD(firstDay);
                 endInput.value = formatDateYMD(today);
             } else if (val === 'last_1_month') {
-                const pastDate = addMonthsToDate(today, -1);
-                startInput.value = formatDateYMD(pastDate);
+                startInput.value = formatDateYMD(addMonthsToDate(today, -1));
                 endInput.value = formatDateYMD(today);
             } else if (val === 'last_3_months') {
-                const pastDate = addMonthsToDate(today, -3);
-                startInput.value = formatDateYMD(pastDate);
+                startInput.value = formatDateYMD(addMonthsToDate(today, -3));
                 endInput.value = formatDateYMD(today);
             } else if (val === 'last_6_months') {
-                const pastDate = addMonthsToDate(today, -6);
-                startInput.value = formatDateYMD(pastDate);
+                startInput.value = formatDateYMD(addMonthsToDate(today, -6));
                 endInput.value = formatDateYMD(today);
             } else if (val === 'last_1_year') {
-                const pastDate = addMonthsToDate(today, -12);
-                startInput.value = formatDateYMD(pastDate);
+                startInput.value = formatDateYMD(addMonthsToDate(today, -12));
                 endInput.value = formatDateYMD(today);
             }
 
@@ -512,19 +555,90 @@
             renderHistory();
         }
 
+        // --- Akıllı Başlangıç Dönemi Kontrolleri ---
+        function isMonthFullyPaid(monthKey, usersList) {
+            if (!monthKey || monthKey === 'Bilinmeyen' || !Array.isArray(usersList) || usersList.length === 0) {
+                return false;
+            }
+            let totalScheduledCents = 0;
+            let totalUnpaidCents = 0;
+            usersList.forEach(u => {
+                totalScheduledCents += (userScheduledMonthsCents[u]?.[monthKey] || 0);
+                totalUnpaidCents += (userUnpaidMonthsCents[u]?.[monthKey] || 0);
+            });
+            return totalScheduledCents > 0 && totalUnpaidCents === 0;
+        }
+
+        function shouldShiftToNextMonth(monthKey, entryUsers) {
+            return isMonthFullyPaid(monthKey, targetUsers) || isMonthFullyPaid(monthKey, entryUsers);
+        }
+
+        function updateSharedStartHint() {
+            const hintBox = document.getElementById('sharedStartHint');
+            if (!hintBox) return;
+
+            const currentMonth = getCurrentRealMonthStr();
+            const nextMonth = getNextMonthStr(currentMonth);
+            const selectedUsers = Array.from(document.querySelectorAll('.shared-chk:checked')).map(c => c.value);
+            const checkUsers = selectedUsers.length > 0 ? selectedUsers : targetUsers;
+            const shifted = shouldShiftToNextMonth(currentMonth, checkUsers);
+
+            hintBox.classList.toggle('shifted', shifted);
+            if (shifted) {
+                hintBox.innerHTML = `📅 <strong>Akıllı Başlangıç Aktif:</strong> ${escapeHTML(formatMonthTitle(currentMonth))} dönemindeki tüm ödemeler ödendiği için yeni taksitler otomatik olarak <strong>${escapeHTML(formatMonthTitle(nextMonth))}</strong> döneminden başlayarak eklenecektir.`;
+            } else {
+                hintBox.innerHTML = `📅 <strong>İlk Taksit Dönemi:</strong> ${escapeHTML(formatMonthTitle(currentMonth))} (Bu ayın ödemeleri tamamlanmadığı veya henüz taksit bulunmadığı için güncel aydan başlar).`;
+            }
+        }
+
+        function onManualTypeChange() {
+            const type = document.getElementById('manualType').value;
+            const isDebtAdd = type === 'taksit_ekle';
+            document.getElementById('manualInstallmentsGroup').hidden = !isDebtAdd;
+            document.getElementById('manualStartHint').hidden = !isDebtAdd;
+            if (!isDebtAdd) {
+                document.getElementById('manualInstallments').value = "1";
+            }
+            updateManualStartHint();
+        }
+
+        function updateManualStartHint() {
+            const type = document.getElementById('manualType').value;
+            const hintBox = document.getElementById('manualStartHint');
+            if (!hintBox || type !== 'taksit_ekle') return;
+
+            const user = document.getElementById('manualUser').value;
+            const dateStr = document.getElementById('manualDate').value || formatDateYMD(new Date());
+            const baseMonth = getMonthKey(dateStr);
+            const nextMonth = getNextMonthStr(baseMonth);
+            const shifted = shouldShiftToNextMonth(baseMonth, user ? [user] : targetUsers);
+
+            hintBox.hidden = false;
+            hintBox.classList.toggle('shifted', shifted);
+            if (shifted) {
+                hintBox.innerHTML = `📅 <strong>Akıllı Başlangıç Aktif:</strong> ${escapeHTML(formatMonthTitle(baseMonth))} dönemindeki ödemeler tamamlandığı için bu taksit/borç kaydı otomatik olarak <strong>${escapeHTML(formatMonthTitle(nextMonth))}</strong> döneminden başlatılacaktır.`;
+            } else {
+                hintBox.innerHTML = `📅 <strong>Başlangıç Dönemi:</strong> ${escapeHTML(formatMonthTitle(baseMonth))} (Seçilen tarihten itibaren işlenir).`;
+            }
+        }
+
+        // --- Başlatma ve Firebase Dinleyicileri ---
         function initData() {
             db.ref('usersDB').once('value', snap => {
                 const allUsers = snap.val() || {};
-                let userKeys = Object.keys(allUsers).filter(u => u.toLowerCase() !== 'admin');
+                const userKeys = Object.keys(allUsers).filter(u => u.toLowerCase() !== 'admin');
                 targetUsers = sortUsersCustom(userKeys);
-                
+
                 setupUserSelectors();
                 fetchTransactions();
             });
 
             db.ref('savingsSettings/autoPay').on('value', snap => {
-                document.getElementById('autoPayCheckbox').checked = snap.val() || false;
-                if (snap.val() === true && targetUsers.length) checkAutoPayProcess();
+                const enabled = Boolean(snap.val());
+                document.getElementById('autoPayCheckbox').checked = enabled;
+                if (enabled && targetUsers.length && transactionsLoaded) {
+                    checkAutoPayProcess();
+                }
             });
         }
 
@@ -532,103 +646,178 @@
             const sharedDiv = document.getElementById('sharedUsersDiv');
             const manualSelect = document.getElementById('manualUser');
             const filterSelect = document.getElementById('filterUser');
-            
+
             sharedDiv.innerHTML = "";
             manualSelect.innerHTML = "";
             filterSelect.innerHTML = `<option value="all">Tümü</option>`;
 
             targetUsers.forEach(u => {
                 const safeUser = escapeHTML(u);
-                sharedDiv.innerHTML += `<label><input type="checkbox" value="${safeUser}" class="shared-chk"> ${escapeHTML(u.toUpperCase())}</label>`;
+                sharedDiv.innerHTML += `<label><input type="checkbox" value="${safeUser}" class="shared-chk" onchange="updateSharedStartHint()"> ${escapeHTML(u.toUpperCase())}</label>`;
                 manualSelect.innerHTML += `<option value="${safeUser}">${escapeHTML(u.toUpperCase())}</option>`;
                 filterSelect.innerHTML += `<option value="${safeUser}">${escapeHTML(u.toUpperCase())}</option>`;
             });
+
+            updateSharedStartHint();
+            updateManualStartHint();
         }
 
         function fetchTransactions() {
             db.ref('savingsTransactions').on('value', snap => {
                 const data = snap.val() || {};
-                transactions = Object.keys(data).map(key => ({ id: key, ...data[key] })).sort((a,b) => b.timestamp - a.timestamp);
+                transactions = Object.keys(data)
+                    .map(key => ({ id: key, ...data[key] }))
+                    .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+                transactionsLoaded = true;
                 calculateBalances();
                 renderHistory();
                 checkAutoPayProcess();
             });
         }
 
-        function calculateBalances() {
-            let tempBalances = {};
-            targetUsers.forEach(u => {
-                tempBalances[u] = { savings: 0, totalDebt: 0 };
-            });
+        // --- Kuruş Hassasiyetli & Hedef Dönem Destekli Borç Mutabakatı ---
+        function reconcileUserDebts(user) {
+            const debts = transactions
+                .filter(t => t.userId === user && t.type === 'taksit_ekle')
+                .sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.timestamp || 0) - (b.timestamp || 0))
+                .map(tx => {
+                    const cents = Math.max(0, toCents(tx.amount));
+                    return {
+                        tx,
+                        monthKey: getMonthKey(tx.date),
+                        originalCents: cents,
+                        remainingCents: cents
+                    };
+                });
 
-            transactions.forEach(tx => {
-                if(!tempBalances[tx.userId]) return;
-                const amt = parseFloat(tx.amount) || 0;
-                
-                if(tx.type === 'birikim_ekle') tempBalances[tx.userId].savings += amt;
-                if(tx.type === 'birikim_dus') tempBalances[tx.userId].savings -= amt;
-                if(tx.type === 'taksit_ekle') tempBalances[tx.userId].totalDebt += amt;
-                if(tx.type === 'taksit_odendi') tempBalances[tx.userId].totalDebt -= amt;
-            });
+            const targetedPools = {};
+            let generalPaidPool = 0;
 
-            targetUsers.forEach(u => {
-                tempBalances[u].debt = Math.max(0, tempBalances[u].totalDebt);
-            });
-            userBalances = tempBalances;
+            transactions
+                .filter(t => t.userId === user && t.type === 'taksit_odendi')
+                .forEach(p => {
+                    const amtCents = Math.max(0, toCents(p.amount));
+                    if (amtCents <= 0) return;
 
-            const totalExpenseAdded = transactions.reduce((sum, tx) => sum + (tx.type === 'taksit_ekle' ? (parseFloat(tx.amount) || 0) : 0), 0);
-            const totalDebtPaid = transactions.reduce((sum, tx) => sum + (tx.type === 'taksit_odendi' ? (parseFloat(tx.amount) || 0) : 0), 0);
-            const remainingDebt = targetUsers.reduce((sum, u) => sum + userBalances[u].debt, 0);
-            const totalSavings = targetUsers.reduce((sum, u) => sum + userBalances[u].savings, 0);
-            document.getElementById('overallSummaryBox').innerHTML = `
-                <div class="summary-item"><label>Toplam Anlık Birikim</label><span class="${totalSavings >= 0 ? 'text-green' : 'text-red'}">${totalSavings.toFixed(2)} TL</span><small>Kişilerin mevcut birikimlerinin toplamı</small></div>
-                <div class="summary-item"><label>Şimdiye Kadarki Harcama</label><span>${totalExpenseAdded.toFixed(2)} TL</span><small>Kaydedilen tüm borç/taksit eklemeleri</small></div>
-                <div class="summary-item"><label>Şimdiye Kadarki Borç Ödemesi</label><span class="text-green">${totalDebtPaid.toFixed(2)} TL</span><small>Tüm tarihler ve kişiler</small></div>
-                <div class="summary-item"><label>Güncel Kalan Borç</label><span class="${remainingDebt > 0 ? 'text-red' : 'text-green'}">${remainingDebt.toFixed(2)} TL</span><small>Ödemeler düşüldükten sonra</small></div>`;
-
-            userUnpaidMonths = {};
-            userScheduledMonths = {};
-
-            targetUsers.forEach(u => {
-                userUnpaidMonths[u] = {};
-                userScheduledMonths[u] = {};
-
-                const debts = transactions
-                    .filter(t => t.userId === u && t.type === 'taksit_ekle')
-                    .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-
-                let paidPool = transactions
-                    .filter(t => t.userId === u && t.type === 'taksit_odendi')
-                    .reduce((sum, t) => sum + (parseFloat(t.amount) || 0), 0);
-
-                debts.forEach(d => {
-                    const amt = parseFloat(d.amount) || 0;
-                    const monthKey = d.date ? d.date.substring(0, 7) : 'Bilinmeyen';
-
-                    userScheduledMonths[u][monthKey] = (userScheduledMonths[u][monthKey] || 0) + amt;
-
-                    if (paidPool >= amt) {
-                        paidPool -= amt;
-                        userUnpaidMonths[u][monthKey] = userUnpaidMonths[u][monthKey] || 0;
+                    if (p.targetMonth && /^\d{4}-\d{2}$/.test(p.targetMonth)) {
+                        targetedPools[p.targetMonth] = (targetedPools[p.targetMonth] || 0) + amtCents;
                     } else {
-                        const unpaid = amt - paidPool;
-                        paidPool = 0;
-                        userUnpaidMonths[u][monthKey] = (userUnpaidMonths[u][monthKey] || 0) + unpaid;
+                        generalPaidPool += amtCents;
                     }
                 });
+
+            // 1. Aşama: Hedef dönemi belirtilmiş ödemeleri kendi dönemine mahsup et; artan varsa genel havuza aktar
+            Object.keys(targetedPools).sort().forEach(mKey => {
+                let pool = targetedPools[mKey];
+                debts.forEach(d => {
+                    if (pool <= 0 || d.monthKey !== mKey || d.remainingCents <= 0) return;
+                    const applied = Math.min(d.remainingCents, pool);
+                    d.remainingCents -= applied;
+                    pool -= applied;
+                });
+                if (pool > 0) {
+                    generalPaidPool += pool;
+                }
             });
 
+            // 2. Aşama: Genel / eski / taşan ödemeleri kronolojik (FIFO) sırayla en eski borçtan düş
+            for (let i = 0; i < debts.length && generalPaidPool > 0; i++) {
+                const d = debts[i];
+                if (d.remainingCents <= 0) continue;
+                const applied = Math.min(d.remainingCents, generalPaidPool);
+                d.remainingCents -= applied;
+                generalPaidPool -= applied;
+            }
+
+            const scheduledByMonth = {};
+            const unpaidByMonth = {};
+            const remainingItems = [];
+            let totalRemainingDebtCents = 0;
+
+            debts.forEach(d => {
+                scheduledByMonth[d.monthKey] = (scheduledByMonth[d.monthKey] || 0) + d.originalCents;
+                unpaidByMonth[d.monthKey] = (unpaidByMonth[d.monthKey] || 0) + d.remainingCents;
+                totalRemainingDebtCents += d.remainingCents;
+
+                if (d.remainingCents > 0) {
+                    remainingItems.push({
+                        ...d.tx,
+                        type: 'borc_kalan',
+                        amount: fromCents(d.remainingCents),
+                        amountCents: d.remainingCents,
+                        originalType: 'taksit_ekle'
+                    });
+                }
+            });
+
+            return {
+                scheduledByMonth,
+                unpaidByMonth,
+                totalRemainingDebtCents,
+                remainingItems
+            };
+        }
+
+        function calculateBalances() {
+            const tempBalances = {};
+            targetUsers.forEach(u => {
+                tempBalances[u] = { savingsCents: 0, totalDebtCents: 0, debtCents: 0 };
+            });
+
+            let totalExpenseAddedCents = 0;
+            let totalDebtPaidCents = 0;
+
+            transactions.forEach(tx => {
+                const amtCents = toCents(tx.amount);
+                if (tx.type === 'taksit_ekle') totalExpenseAddedCents += amtCents;
+                if (tx.type === 'taksit_odendi') totalDebtPaidCents += amtCents;
+
+                if (!tempBalances[tx.userId]) return;
+                if (tx.type === 'birikim_ekle') tempBalances[tx.userId].savingsCents += amtCents;
+                if (tx.type === 'birikim_dus') tempBalances[tx.userId].savingsCents -= amtCents;
+                if (tx.type === 'taksit_ekle') tempBalances[tx.userId].totalDebtCents += amtCents;
+                if (tx.type === 'taksit_odendi') tempBalances[tx.userId].totalDebtCents -= amtCents;
+            });
+
+            userUnpaidMonthsCents = {};
+            userScheduledMonthsCents = {};
+            userRemainingDebtItems = {};
+
+            targetUsers.forEach(u => {
+                const rec = reconcileUserDebts(u);
+                userScheduledMonthsCents[u] = rec.scheduledByMonth;
+                userUnpaidMonthsCents[u] = rec.unpaidByMonth;
+                userRemainingDebtItems[u] = rec.remainingItems;
+                tempBalances[u].debtCents = rec.totalRemainingDebtCents;
+                tempBalances[u].savings = fromCents(tempBalances[u].savingsCents);
+                tempBalances[u].debt = fromCents(tempBalances[u].debtCents);
+            });
+
+            userBalances = tempBalances;
+
+            const remainingDebtCents = targetUsers.reduce((sum, u) => sum + userBalances[u].debtCents, 0);
+            const totalSavingsCents = targetUsers.reduce((sum, u) => sum + userBalances[u].savingsCents, 0);
+
+            document.getElementById('overallSummaryBox').innerHTML = `
+                <div class="summary-item"><label>Toplam Anlık Birikim</label><span class="${totalSavingsCents >= 0 ? 'text-green' : 'text-red'}">${formatTL(totalSavingsCents)}</span><small>Kişilerin mevcut birikimlerinin toplamı</small></div>
+                <div class="summary-item"><label>Şimdiye Kadarki Harcama</label><span>${formatTL(totalExpenseAddedCents)}</span><small>Kaydedilen tüm borç/taksit eklemeleri</small></div>
+                <div class="summary-item"><label>Şimdiye Kadarki Borç Ödemesi</label><span class="text-green">${formatTL(totalDebtPaidCents)}</span><small>Tüm tarihler ve kişiler</small></div>
+                <div class="summary-item"><label>Güncel Kalan Borç</label><span class="${remainingDebtCents > 0 ? 'text-red' : 'text-green'}">${formatTL(remainingDebtCents)}</span><small>Ödemeler düşüldükten sonra</small></div>`;
+
             renderBalances(selectedDisplayMonth);
+            updateSharedStartHint();
+            updateManualStartHint();
         }
 
         function renderBalances(displayMonthStr) {
             const cont = document.getElementById('balancesContainer');
             const payTbody = document.getElementById('monthlyPayTableBody');
             const tableTitle = document.getElementById('tableTitle');
-            
+
             const monthName = formatMonthTitle(displayMonthStr);
             if (tableTitle) {
-                tableTitle.innerHTML = `🗓️ ${monthName} Taksit Ödeme Tablosu`;
+                tableTitle.innerHTML = `🗓️ ${escapeHTML(monthName)} Taksit Ödeme Tablosu`;
             }
 
             cont.innerHTML = "";
@@ -636,16 +825,16 @@
 
             targetUsers.forEach(u => {
                 const bal = userBalances[u];
-                const savClass = bal.savings < 0 ? 'text-red' : 'text-green';
-                const debtClass = bal.debt > 0 ? 'text-red' : 'text-green';
-                
+                const savClass = bal.savingsCents < 0 ? 'text-red' : 'text-green';
+                const debtClass = bal.debtCents > 0 ? 'text-red' : 'text-green';
+
                 cont.innerHTML += `
                     <div class="balance-card">
                         <h3>${escapeHTML(u)}</h3>
-                        <div style="font-size:0.75rem; color:#718096;">Birikim Fonu:</div>
-                        <div class="bal-val ${savClass}">${bal.savings.toFixed(2)} TL</div>
-                        <div style="font-size:0.75rem; color:#718096; margin-top:5px;">Kalan Borç:</div>
-                        <div class="bal-val ${debtClass}">${bal.debt.toFixed(2)} TL</div>
+                        <div class="bal-label">Birikim Fonu:</div>
+                        <div class="bal-val ${savClass}">${formatTL(bal.savingsCents)}</div>
+                        <div class="bal-label" style="margin-top:5px;">Kalan Borç:</div>
+                        <div class="bal-val ${debtClass}">${formatTL(bal.debtCents)}</div>
                     </div>
                 `;
             });
@@ -658,50 +847,46 @@
 
             targetUsers.forEach(u => {
                 const bal = userBalances[u];
-                
-                const scheduledKeys = Object.keys(userScheduledMonths[u] || {});
-                const unpaidKeys = Object.keys(userUnpaidMonths[u] || {});
+                const scheduledKeys = Object.keys(userScheduledMonthsCents[u] || {});
+                const unpaidKeys = Object.keys(userUnpaidMonthsCents[u] || {});
                 const allUserMonthKeys = Array.from(new Set([...scheduledKeys, ...unpaidKeys])).sort();
+                const encodedUser = encodeURIComponent(u);
 
                 allUserMonthKeys.forEach(mKey => {
-                    const scheduledAmt = userScheduledMonths[u]?.[mKey] || 0;
-                    const unpaidAmt = userUnpaidMonths[u]?.[mKey] || 0;
+                    const scheduledCents = userScheduledMonthsCents[u]?.[mKey] || 0;
+                    const unpaidCents = userUnpaidMonthsCents[u]?.[mKey] || 0;
 
-                    // Tabloda Gösterilme Koşulları:
-                    // 1) Seçilen görüntüleme dönemi ile tam eşleşen taksitler
-                    // 2) Geçmişten kalan ödenmemiş taksitler (mKey < displayMonthStr ve borç varsa)
-                    // 3) Ayın bitimine 7 gün kala, güncel aydayken bir sonraki ayın taksiti
                     const isCurrentDisplayMonth = (mKey === displayMonthStr);
-                    const isPastUnpaid = (mKey < displayMonthStr && unpaidAmt > 0);
+                    const isPastUnpaid = (mKey < displayMonthStr && unpaidCents > 0);
                     const isUpcomingPreview = (displayMonthStr === currentRealMonth && isNearEnd && mKey === nextRealMonth);
 
                     if (isCurrentDisplayMonth || isPastUnpaid || isUpcomingPreview) {
                         rowsAdded++;
 
-                        const savClass = bal.savings < 0 ? 'text-red' : 'text-green';
+                        const savClass = bal.savingsCents < 0 ? 'text-red' : 'text-green';
                         const isDue = (mKey <= currentRealMonth);
 
                         let actionButton = "";
                         let installmentDisplay = "";
 
-                        if (unpaidAmt <= 0 && scheduledAmt > 0) {
+                        if (unpaidCents === 0 && scheduledCents > 0) {
                             installmentDisplay = `<span class="text-green">0.00 TL</span> <span style="font-size:0.75rem; color:#38a169;">(Ödendi)</span>`;
-                            actionButton = `<button class="btn-mini" style="background:#38a169; color:white; cursor:default;" disabled>✅ Ödendi</button>`;
-                        } else if (unpaidAmt > 0) {
-                            installmentDisplay = `<span class="text-red">${unpaidAmt.toFixed(2)} TL</span>`;
-                            
+                            actionButton = `<button type="button" class="btn-mini" style="background:#38a169; color:white; cursor:default;" disabled>✅ Ödendi</button>`;
+                        } else if (unpaidCents > 0) {
+                            installmentDisplay = `<span class="text-red">${formatTL(unpaidCents)}</span>`;
+
                             if (isDue) {
-                                actionButton = `<button class="btn-mini" style="background:#319795; color:white;" onclick="payMonthlyInstallment('${u}', ${unpaidAmt}, '${mKey}')">
+                                actionButton = `<button type="button" class="btn-mini" style="background:#319795; color:white;" onclick="payMonthlyInstallment(decodeURIComponent('${encodedUser}'), ${unpaidCents}, '${escapeHTML(mKey)}', this)">
                                                     💳 Taksiti Birikimden Öde
                                                 </button>`;
                             } else {
-                                actionButton = `<button class="btn-mini" style="background:#cbd5e0; color:#4a5568; cursor:not-allowed;" disabled title="Bu dönemin henüz vadesi gelmedi">
+                                actionButton = `<button type="button" class="btn-mini" style="background:#cbd5e0; color:#4a5568; cursor:not-allowed;" disabled title="Bu dönemin henüz vadesi gelmedi">
                                                     ⏳ Vadesi Gelmedi
                                                 </button>`;
                             }
                         } else {
                             installmentDisplay = `<span style="color:#718096;">0.00 TL</span>`;
-                            actionButton = `<button class="btn-mini" style="background:#e2e8f0; color:#a0aec0; cursor:default;" disabled>—</button>`;
+                            actionButton = `<button type="button" class="btn-mini" style="background:#e2e8f0; color:#a0aec0; cursor:default;" disabled>—</button>`;
                         }
 
                         const monthLabel = formatMonthTitle(mKey);
@@ -709,12 +894,12 @@
                         payTbody.innerHTML += `
                             <tr>
                                 <td style="font-weight:bold;">${escapeHTML(u.toUpperCase())}</td>
-                                <td class="${savClass}" style="font-weight:bold;">${bal.savings.toFixed(2)} TL</td>
+                                <td class="${savClass}" style="font-weight:bold;">${formatTL(bal.savingsCents)}</td>
                                 <td style="font-weight:bold; font-size:0.95rem;">
                                     ${installmentDisplay}
-                                    <div style="font-size:0.75rem; color:#718096; font-weight:normal;">📅 Dönem: ${monthLabel}</div>
+                                    <div style="font-size:0.75rem; color:#718096; font-weight:normal;">📅 Dönem: ${escapeHTML(monthLabel)}</div>
                                 </td>
-                                <td style="color:#718096;">${bal.debt.toFixed(2)} TL</td>
+                                <td style="color:#718096;">${formatTL(bal.debtCents)}</td>
                                 <td>${actionButton}</td>
                             </tr>
                         `;
@@ -726,38 +911,94 @@
                 payTbody.innerHTML = `
                     <tr>
                         <td colspan="5" style="text-align:center; color:#38a169; font-weight:bold; padding:15px;">
-                            🎉 ${monthName} dönemi için ödenmesi gereken herhangi bir taksit borcu bulunmamaktadır!
+                            🎉 ${escapeHTML(monthName)} dönemi için ödenmesi gereken herhangi bir taksit borcu bulunmamaktadır!
                         </td>
                     </tr>
                 `;
             }
         }
 
-        async function payMonthlyInstallment(user, amount, monthKey) {
-            if (amount <= 0) return alert("Bu kullanıcının ödenmesi gereken vadesi gelmiş taksit borcu bulunmamaktadır.");
+        async function payMonthlyInstallment(user, expectedCents, monthKey, btnEl) {
+            if (paymentInProgress) return;
+
+            const liveUnpaidCents = userUnpaidMonthsCents[user]?.[monthKey] || 0;
+            if (liveUnpaidCents <= 0) {
+                return alert("Bu kullanıcının ilgili dönem için ödenmesi gereken taksit borcu bulunmamaktadır.");
+            }
             if (!verifyPin()) return;
 
             const monthLabel = formatMonthTitle(monthKey);
+            const bal = userBalances[user] || { savingsCents: 0 };
+            const projectedSavingsCents = bal.savingsCents - liveUnpaidCents;
+            const negativeWarning = projectedSavingsCents < 0
+                ? `\n\n⚠️ Uyarı: Bu ödeme sonrası birikim bakiyesi eksiye (${formatTL(projectedSavingsCents)}) düşecektir.`
+                : '';
 
-            if (!confirm(`${user.toUpperCase()} kullanıcısının ${monthLabel} dönemine ait ${amount.toFixed(2)} TL tutarındaki taksiti birikim fonundan düşülecek. Onaylıyor musunuz?`)) return;
+            if (!confirm(`${user.toUpperCase()} kullanıcısının ${monthLabel} dönemine ait ${formatTL(liveUnpaidCents)} tutarındaki taksiti birikim fonundan düşülecek. Onaylıyor musunuz?${negativeWarning}`)) {
+                return;
+            }
 
-            const dateStr = formatDateYMD(new Date());
+            paymentInProgress = true;
+            const originalLabel = btnEl ? btnEl.textContent : '';
+            if (btnEl) {
+                btnEl.disabled = true;
+                btnEl.textContent = '⏳ İşleniyor...';
+            }
 
-            await writePaymentPair(user, amount, `Aylık Taksit Ödemesi (${monthLabel})`, dateStr);
-
-            alert(`✅ Başarılı! ${user.toUpperCase()} kullanıcısının ${monthLabel} dönemine ait ${amount.toFixed(2)} TL taksit ödemesi birikiminden düşüldü.`);
+            try {
+                const dateStr = formatDateYMD(new Date());
+                await writePaymentPair(user, fromCents(liveUnpaidCents), `Aylık Taksit Ödemesi (${monthLabel})`, dateStr, monthKey);
+                alert(`✅ Başarılı! ${user.toUpperCase()} kullanıcısının ${monthLabel} dönemine ait ${formatTL(liveUnpaidCents)} taksit ödemesi birikiminden düşüldü.`);
+            } catch (err) {
+                alert("Ödeme kaydedilirken bir hata oluştu: " + (err?.message || err));
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.textContent = originalLabel;
+                }
+            } finally {
+                paymentInProgress = false;
+            }
         }
 
-        async function writePaymentPair(user, amount, description, date) {
+        function buildPaymentPairUpdates(updates, user, amount, description, date, targetMonth) {
             const debtRef = db.ref('savingsTransactions').push();
             const savingsRef = db.ref('savingsTransactions').push();
             const timestamp = firebase.database.ServerValue.TIMESTAMP;
+            const roundedAmount = fromCents(toCents(amount));
+            const pairId = debtRef.key;
+
+            const debtEntry = {
+                userId: user,
+                type: 'taksit_odendi',
+                amount: roundedAmount,
+                desc: description,
+                date,
+                pairId,
+                timestamp
+            };
+            if (targetMonth && /^\d{4}-\d{2}$/.test(targetMonth)) {
+                debtEntry.targetMonth = targetMonth;
+            }
+
+            updates[debtRef.key] = debtEntry;
+            updates[savingsRef.key] = {
+                userId: user,
+                type: 'birikim_dus',
+                amount: roundedAmount,
+                desc: `${description} - Birikimden düşüldü`,
+                date,
+                pairId,
+                timestamp
+            };
+        }
+
+        async function writePaymentPair(user, amount, description, date, targetMonth) {
             const updates = {};
-            updates[debtRef.key] = { userId: user, type: 'taksit_odendi', amount, desc: description, date, timestamp };
-            updates[savingsRef.key] = { userId: user, type: 'birikim_dus', amount, desc: `${description} - Birikimden düşüldü`, date, timestamp };
+            buildPaymentPairUpdates(updates, user, amount, description, date, targetMonth);
             await db.ref('savingsTransactions').update(updates);
         }
 
+        // --- Geçmiş İşlemler ve Filtreleme ---
         function getFilteredTransactions() {
             const fUser = document.getElementById('filterUser').value;
             const fType = document.getElementById('filterType').value;
@@ -774,37 +1015,23 @@
             }
 
             let filtered = transactions;
-            
-            if(fUser !== 'all') filtered = filtered.filter(t => t.userId === fUser);
-            
-            if(fType === 'birikim_all') filtered = filtered.filter(t => t.type === 'birikim_ekle' || t.type === 'birikim_dus');
-            else if(fType === 'borc_all') filtered = filtered.filter(t => t.type === 'taksit_ekle' || t.type === 'taksit_odendi');
-            else if(fType !== 'all') filtered = filtered.filter(t => t.type === fType);
 
-            if(fStart) filtered = filtered.filter(t => t.date >= fStart);
-            if(fEnd) filtered = filtered.filter(t => t.date <= fEnd);
-            
+            if (fUser !== 'all') filtered = filtered.filter(t => t.userId === fUser);
+
+            if (fType === 'birikim_all') filtered = filtered.filter(t => t.type === 'birikim_ekle' || t.type === 'birikim_dus');
+            else if (fType === 'borc_all') filtered = filtered.filter(t => t.type === 'taksit_ekle' || t.type === 'taksit_odendi');
+            else if (fType !== 'all') filtered = filtered.filter(t => t.type === fType);
+
+            if (fStart) filtered = filtered.filter(t => (t.date || '') >= fStart);
+            if (fEnd) filtered = filtered.filter(t => (t.date || '') <= fEnd);
+
             return filtered;
         }
 
         function getRemainingDebtTransactions() {
             const result = [];
             targetUsers.forEach(user => {
-                const debts = transactions
-                    .filter(tx => tx.userId === user && tx.type === 'taksit_ekle')
-                    .sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.timestamp || 0) - (b.timestamp || 0))
-                    .map(tx => ({ ...tx, remaining: Math.max(0, parseFloat(tx.amount) || 0) }));
-                let paid = transactions
-                    .filter(tx => tx.userId === user && tx.type === 'taksit_odendi')
-                    .reduce((sum, tx) => sum + (parseFloat(tx.amount) || 0), 0);
-                debts.forEach(debt => {
-                    const applied = Math.min(debt.remaining, paid);
-                    debt.remaining -= applied;
-                    paid -= applied;
-                    if (debt.remaining > 0.009) {
-                        result.push({ ...debt, type: 'borc_kalan', amount: debt.remaining, originalType: 'taksit_ekle' });
-                    }
-                });
+                (userRemainingDebtItems[user] || []).forEach(item => result.push(item));
             });
             return result.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.timestamp || 0) - (a.timestamp || 0));
         }
@@ -812,10 +1039,10 @@
         function renderHistory() {
             const tbody = document.getElementById('historyTableBody');
             tbody.innerHTML = "";
-            
+
             const filtered = getFilteredTransactions();
             const totalPages = Math.ceil(filtered.length / itemsPerPage) || 1;
-            
+
             if (currentPage > totalPages) currentPage = totalPages;
             if (currentPage < 1) currentPage = 1;
 
@@ -826,22 +1053,22 @@
 
             paginatedItems.forEach(tx => {
                 let typeBadge = "";
-                if(tx.type === 'birikim_ekle') typeBadge = `<span class="badge badge-add">Birikim (+)</span>`;
-                if(tx.type === 'birikim_dus') typeBadge = `<span class="badge badge-sub">Birikim (-)</span>`;
-                if(tx.type === 'taksit_ekle') typeBadge = `<span class="badge badge-debt">Borç (+)</span>`;
-                if(tx.type === 'taksit_odendi') typeBadge = `<span class="badge badge-add">Borç Ödendi</span>`;
-                if(tx.type === 'borc_kalan') typeBadge = `<span class="badge badge-debt">Kalan Borç</span>`;
+                if (tx.type === 'birikim_ekle') typeBadge = `<span class="badge badge-add">Birikim (+)</span>`;
+                if (tx.type === 'birikim_dus') typeBadge = `<span class="badge badge-sub">Birikim (-)</span>`;
+                if (tx.type === 'taksit_ekle') typeBadge = `<span class="badge badge-debt">Borç (+)</span>`;
+                if (tx.type === 'taksit_odendi') typeBadge = `<span class="badge badge-add">Borç Ödendi</span>`;
+                if (tx.type === 'borc_kalan') typeBadge = `<span class="badge badge-debt">Kalan Borç</span>`;
 
                 const management = tx.type === 'borc_kalan' ? '<span style="color:#718096; font-size:.8rem;">Güncel bakiye</span>' : `
-                    <button class="btn-mini btn-edit" onclick="editTx('${escapeHTML(tx.id)}')">✏️</button>
-                    <button class="btn-mini btn-del" onclick="deleteTx('${escapeHTML(tx.id)}')">🗑️</button>`;
+                    <button type="button" class="btn-mini btn-edit" onclick="editTx('${escapeHTML(tx.id)}')">✏️</button>
+                    <button type="button" class="btn-mini btn-del" onclick="deleteTx('${escapeHTML(tx.id)}')">🗑️</button>`;
 
                 tbody.innerHTML += `
                     <tr>
                         <td style="font-size:0.8rem;">${escapeHTML(tx.date || '')}</td>
                         <td style="font-weight:bold;">${escapeHTML((tx.userId || '').toUpperCase())}</td>
                         <td>${typeBadge}</td>
-                        <td style="font-weight:bold;">${(parseFloat(tx.amount) || 0).toFixed(2)} TL</td>
+                        <td style="font-weight:bold;">${formatTL(toCents(tx.amount))}</td>
                         <td style="font-size:0.8rem;">${escapeHTML(tx.desc || '')}</td>
                         <td>${management}</td>
                     </tr>
@@ -859,46 +1086,46 @@
 
         function renderFilterSummary(filteredList) {
             const summaryBox = document.getElementById('filterSummaryBox');
-            
-            let totalSavingsIn = 0;
-            let totalSavingsOut = 0;
-            let totalDebtAdded = 0;
-            let totalDebtPaid = 0;
-            let remainingDebtShown = 0;
+
+            let totalSavingsInCents = 0;
+            let totalSavingsOutCents = 0;
+            let totalDebtAddedCents = 0;
+            let totalDebtPaidCents = 0;
+            let remainingDebtShownCents = 0;
 
             filteredList.forEach(tx => {
-                let amt = parseFloat(tx.amount) || 0;
-                if(tx.type === 'birikim_ekle') totalSavingsIn += amt;
-                if(tx.type === 'birikim_dus') totalSavingsOut += amt;
-                if(tx.type === 'taksit_ekle') totalDebtAdded += amt;
-                if(tx.type === 'taksit_odendi') totalDebtPaid += amt;
-                if(tx.type === 'borc_kalan') remainingDebtShown += amt;
+                const amtCents = toCents(tx.amount);
+                if (tx.type === 'birikim_ekle') totalSavingsInCents += amtCents;
+                if (tx.type === 'birikim_dus') totalSavingsOutCents += amtCents;
+                if (tx.type === 'taksit_ekle') totalDebtAddedCents += amtCents;
+                if (tx.type === 'taksit_odendi') totalDebtPaidCents += amtCents;
+                if (tx.type === 'borc_kalan') remainingDebtShownCents += amtCents;
             });
 
-            let netSavings = totalSavingsIn - totalSavingsOut;
+            const netSavingsCents = totalSavingsInCents - totalSavingsOutCents;
 
             summaryBox.innerHTML = `
                 <div class="summary-item">
                     <label>Filtrelenen Birikim (+):</label><br>
-                    <span class="text-green">+${totalSavingsIn.toFixed(2)} TL</span>
+                    <span class="text-green">+${formatTL(totalSavingsInCents)}</span>
                 </div>
                 <div class="summary-item">
                     <label>Filtrelenen Birikim Düşüşü (-):</label><br>
-                    <span class="text-red">-${totalSavingsOut.toFixed(2)} TL</span>
+                    <span class="text-red">-${formatTL(totalSavingsOutCents)}</span>
                 </div>
                 <div class="summary-item">
                     <label>Net Birikim Toplamı:</label><br>
-                    <span class="${netSavings >= 0 ? 'text-green' : 'text-red'}">${netSavings.toFixed(2)} TL</span>
+                    <span class="${netSavingsCents >= 0 ? 'text-green' : 'text-red'}">${formatTL(netSavingsCents)}</span>
                 </div>
                 <div class="summary-item">
                     <label>Filtrelenen Harcama / Borç Ekleme:</label><br>
-                    <span class="text-red">+${totalDebtAdded.toFixed(2)} TL</span>
+                    <span class="text-red">+${formatTL(totalDebtAddedCents)}</span>
                 </div>
                 <div class="summary-item">
                     <label>Filtrelenen Borç Ödemesi:</label><br>
-                    <span class="text-green">-${totalDebtPaid.toFixed(2)} TL</span>
+                    <span class="text-green">-${formatTL(totalDebtPaidCents)}</span>
                 </div>
-                ${document.getElementById('filterType').value === 'borc_kalan' ? `<div class="summary-item"><label>Seçili Filtrede Kalan Borç:</label><br><span class="text-red">${remainingDebtShown.toFixed(2)} TL</span></div>` : ''}
+                ${document.getElementById('filterType').value === 'borc_kalan' ? `<div class="summary-item"><label>Seçili Filtrede Kalan Borç:</label><br><span class="text-red">${formatTL(remainingDebtShownCents)}</span></div>` : ''}
             `;
         }
 
@@ -942,14 +1169,10 @@
             const fStart = document.getElementById('filterStart').value;
             const fEnd = document.getElementById('filterEnd').value;
 
-            let titleUser = fUser === 'all' ? 'TUM KULLANICILAR' : fUser.toUpperCase();
-            let dateRangeText = "";
-
-            if (fStart || fEnd) {
-                dateRangeText = `Tarih Araligi: ${fStart || 'Baslangic Yok'} / ${fEnd || 'Bitis Yok'}`;
-            } else {
-                dateRangeText = `Tarih Araligi: TUM ZAMANLAR (Komple Girdiler)`;
-            }
+            const titleUser = fUser === 'all' ? 'TUM KULLANICILAR' : fUser.toUpperCase();
+            const dateRangeText = (fStart || fEnd)
+                ? `Tarih Araligi: ${fStart || 'Baslangic Yok'} / ${fEnd || 'Bitis Yok'}`
+                : `Tarih Araligi: TUM ZAMANLAR (Komple Girdiler)`;
 
             doc.setFontSize(15);
             doc.text("KARAASLAN - GECMIS ISLEMLER RAPORU", 14, 15);
@@ -960,9 +1183,7 @@
             doc.text(trToAscii(`Rapor Alma Tarihi: ${new Date().toLocaleDateString('tr-TR')}`), 14, 32);
 
             const tableColumns = ["Tarih", "Kullanici", "Islem Turu", "Tutar (TL)", "Aciklama"];
-            const tableRows = [];
-
-            filtered.forEach(tx => {
+            const tableRows = filtered.map(tx => {
                 let typeStr = "";
                 if (tx.type === 'birikim_ekle') typeStr = "Birikim (+)";
                 if (tx.type === 'birikim_dus') typeStr = "Birikim (-)";
@@ -970,14 +1191,13 @@
                 if (tx.type === 'taksit_odendi') typeStr = "Borc Odendi";
                 if (tx.type === 'borc_kalan') typeStr = "Kalan Borc (Guncel)";
 
-                const row = [
+                return [
                     tx.date || "",
                     trToAscii((tx.userId || "").toUpperCase()),
                     trToAscii(typeStr),
-                    `${parseFloat(tx.amount || 0).toFixed(2)} TL`,
+                    formatTL(toCents(tx.amount)),
                     trToAscii(tx.desc || "")
                 ];
-                tableRows.push(row);
             });
 
             doc.autoTable({
@@ -988,139 +1208,233 @@
                 headStyles: { fillColor: [214, 158, 46], textColor: [255, 255, 255] }
             });
 
-            const pdfFileName = `Gecmis_Islemler_Raporu_${new Date().toISOString().split('T')[0]}.pdf`;
-            doc.save(pdfFileName);
+            doc.save(`Gecmis_Islemler_Raporu_${formatDateYMD(new Date())}.pdf`);
         }
 
+        // --- Ortak Harcama ve Manuel İşlem Kayıtları ---
         async function saveSharedExpense() {
             const desc = document.getElementById('sharedDesc').value.trim();
-            const totalAmount = parseFloat(document.getElementById('sharedAmount').value);
-            const installmentCount = parseInt(document.getElementById('sharedInstallments').value) || 1;
-            const checkboxes = document.querySelectorAll('.shared-chk:checked');
-            
-            if(!desc || !Number.isFinite(totalAmount) || totalAmount <= 0 || checkboxes.length === 0 || installmentCount < 1) {
+            const totalCents = toCents(document.getElementById('sharedAmount').value);
+            const installmentCount = parseInt(document.getElementById('sharedInstallments').value, 10) || 1;
+            const checkboxes = Array.from(document.querySelectorAll('.shared-chk:checked'));
+
+            if (!desc || totalCents <= 0 || checkboxes.length === 0 || installmentCount < 1) {
                 return alert("Lütfen geçerli bir açıklama, tutar, taksit sayısı girin ve en az 1 kişi seçin.");
             }
-            if(!verifyPin()) return;
+            if (!verifyPin()) return;
 
-            const totalCents = Math.round(totalAmount * 100);
-            const basePersonCents = Math.floor(totalCents / checkboxes.length);
-            const extraPersonCents = totalCents % checkboxes.length;
-            const baseDate = new Date();
+            const saveBtn = document.getElementById('sharedSaveBtn');
+            saveBtn.disabled = true;
 
-            for(let personIndex = 0; personIndex < checkboxes.length; personIndex++) {
-                const chk = checkboxes[personIndex];
-                const personCents = basePersonCents + (personIndex < extraPersonCents ? 1 : 0);
-                const baseInstallmentCents = Math.floor(personCents / installmentCount);
-                const extraInstallmentCents = personCents % installmentCount;
-                for(let i = 0; i < installmentCount; i++) {
-                    const txDate = addMonthsToDate(baseDate, i);
-                    const dateStr = formatDateYMD(txDate);
-                    const installmentCents = baseInstallmentCents + (i < extraInstallmentCents ? 1 : 0);
-                    await db.ref('savingsTransactions').push({
-                        userId: chk.value,
-                        type: 'taksit_ekle',
-                        amount: installmentCents / 100,
-                        desc: `Ortak: ${desc} (${i + 1}/${installmentCount} Taksit)`,
-                        date: dateStr,
-                        timestamp: firebase.database.ServerValue.TIMESTAMP
-                    });
+            try {
+                const selectedUsers = checkboxes.map(c => c.value);
+                const baseDate = new Date();
+                const baseMonthKey = getMonthKey(formatDateYMD(baseDate));
+                const startOffset = shouldShiftToNextMonth(baseMonthKey, selectedUsers) ? 1 : 0;
+
+                const basePersonCents = Math.floor(totalCents / selectedUsers.length);
+                const extraPersonCents = totalCents % selectedUsers.length;
+                const batchId = db.ref('savingsTransactions').push().key;
+                const timestamp = firebase.database.ServerValue.TIMESTAMP;
+                const updates = {};
+
+                for (let personIndex = 0; personIndex < selectedUsers.length; personIndex++) {
+                    const userId = selectedUsers[personIndex];
+                    const personCents = basePersonCents + (personIndex < extraPersonCents ? 1 : 0);
+                    const baseInstallmentCents = Math.floor(personCents / installmentCount);
+                    const extraInstallmentCents = personCents % installmentCount;
+
+                    for (let i = 0; i < installmentCount; i++) {
+                        const txDate = addMonthsToDate(baseDate, startOffset + i);
+                        const dateStr = formatDateYMD(txDate);
+                        const installmentCents = baseInstallmentCents + (i < extraInstallmentCents ? 1 : 0);
+                        const refKey = db.ref('savingsTransactions').push().key;
+
+                        updates[refKey] = {
+                            userId,
+                            type: 'taksit_ekle',
+                            amount: fromCents(installmentCents),
+                            desc: `Ortak: ${desc} (${i + 1}/${installmentCount} Taksit)`,
+                            date: dateStr,
+                            batchId,
+                            timestamp
+                        };
+                    }
                 }
+
+                await db.ref('savingsTransactions').update(updates);
+
+                const firstMonthTitle = formatMonthTitle(getMonthKey(formatDateYMD(addMonthsToDate(baseDate, startOffset))));
+                const shiftInfo = startOffset === 1
+                    ? `\n(${formatMonthTitle(baseMonthKey)} ödemeleri tamamlandığı için bir sonraki aydan başlatıldı.)`
+                    : '';
+
+                document.getElementById('sharedDesc').value = "";
+                document.getElementById('sharedAmount').value = "";
+                document.getElementById('sharedInstallments').value = "6";
+
+                alert(`✅ Başarılı! ${selectedUsers.length} kişiye toplam ${formatTL(totalCents)} ortak harcama, ${firstMonthTitle} döneminden başlayarak ${installmentCount} aya kuruş farkı kaybolmadan bölüştürüldü.${shiftInfo}`);
+            } catch (err) {
+                alert("Kayıt sırasında hata oluştu: " + (err?.message || err));
+            } finally {
+                saveBtn.disabled = false;
             }
-            
-            document.getElementById('sharedDesc').value = "";
-            document.getElementById('sharedAmount').value = "";
-            document.getElementById('sharedInstallments').value = "6";
-            alert(`Başarılı! ${checkboxes.length} kişiye toplam ${totalAmount.toFixed(2)} TL ortak harcama, ${installmentCount} aya kuruş farkı kaybolmayacak şekilde bölüştürüldü.`);
         }
 
         async function saveManualTx() {
             const user = document.getElementById('manualUser').value;
             const type = document.getElementById('manualType').value;
-            const amount = parseFloat(document.getElementById('manualAmount').value);
+            const totalCents = toCents(document.getElementById('manualAmount').value);
             const date = document.getElementById('manualDate').value;
             const desc = document.getElementById('manualDesc').value.trim();
 
-            if(!amount || amount <= 0 || !desc || !date) return alert("Tüm alanları geçerli doldurun!");
-            if(!verifyPin()) return;
+            if (!user || totalCents <= 0 || !desc || !date) {
+                return alert("Tüm alanları geçerli doldurun!");
+            }
+            if (!verifyPin()) return;
 
-            await db.ref('savingsTransactions').push({
-                userId: user, type: type, amount: amount, desc: desc, date: date,
-                timestamp: firebase.database.ServerValue.TIMESTAMP
-            });
+            const saveBtn = document.getElementById('manualSaveBtn');
+            saveBtn.disabled = true;
 
-            document.getElementById('manualAmount').value = "";
-            document.getElementById('manualDesc').value = "";
+            try {
+                if (type === 'taksit_ekle') {
+                    const installmentCount = Math.max(1, parseInt(document.getElementById('manualInstallments').value, 10) || 1);
+                    const baseDate = parseDateYMD(date);
+                    const baseMonthKey = getMonthKey(date);
+                    const startOffset = shouldShiftToNextMonth(baseMonthKey, [user]) ? 1 : 0;
+
+                    const baseInstallmentCents = Math.floor(totalCents / installmentCount);
+                    const extraInstallmentCents = totalCents % installmentCount;
+                    const timestamp = firebase.database.ServerValue.TIMESTAMP;
+                    const batchId = installmentCount > 1 ? db.ref('savingsTransactions').push().key : null;
+                    const updates = {};
+
+                    for (let i = 0; i < installmentCount; i++) {
+                        const txDate = addMonthsToDate(baseDate, startOffset + i);
+                        const dateStr = formatDateYMD(txDate);
+                        const installmentCents = baseInstallmentCents + (i < extraInstallmentCents ? 1 : 0);
+                        const refKey = db.ref('savingsTransactions').push().key;
+                        const entry = {
+                            userId: user,
+                            type: 'taksit_ekle',
+                            amount: fromCents(installmentCents),
+                            desc: installmentCount > 1 ? `${desc} (${i + 1}/${installmentCount} Taksit)` : desc,
+                            date: dateStr,
+                            timestamp
+                        };
+                        if (batchId) entry.batchId = batchId;
+                        updates[refKey] = entry;
+                    }
+
+                    await db.ref('savingsTransactions').update(updates);
+
+                    if (startOffset === 1) {
+                        const nextMonthTitle = formatMonthTitle(getMonthKey(formatDateYMD(addMonthsToDate(baseDate, 1))));
+                        alert(`✅ İşlem kaydedildi! ${formatMonthTitle(baseMonthKey)} döneminin ödemeleri tamamlandığı için taksit/borç ${nextMonthTitle} döneminden başlatıldı.`);
+                    }
+                } else {
+                    await db.ref('savingsTransactions').push({
+                        userId: user,
+                        type: type,
+                        amount: fromCents(totalCents),
+                        desc: desc,
+                        date: date,
+                        timestamp: firebase.database.ServerValue.TIMESTAMP
+                    });
+                }
+
+                document.getElementById('manualAmount').value = "";
+                document.getElementById('manualDesc').value = "";
+                document.getElementById('manualInstallments').value = "1";
+            } catch (err) {
+                alert("İşlem kaydedilirken hata oluştu: " + (err?.message || err));
+            } finally {
+                saveBtn.disabled = false;
+            }
         }
 
         async function editTx(id) {
             const tx = transactions.find(item => item.id === id);
             if (!tx) return alert("İşlem bulunamadı. Listeyi yenileyip tekrar deneyin.");
-            if(!verifyPin()) return;
-            let newAmount = prompt("Yeni Tutarı Girin (İptal için boş bırakın):", tx.amount);
-            let newDesc = prompt("Yeni Açıklamayı Girin:", tx.desc || '');
+            if (!verifyPin()) return;
 
-            if(newAmount !== null && newAmount !== "" && newDesc !== null) {
-                const parsedAmount = Number(newAmount);
-                if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) return alert("Tutar sıfırdan büyük geçerli bir sayı olmalıdır.");
-                await db.ref('savingsTransactions/' + id).update({
-                    amount: parsedAmount, desc: newDesc.trim()
-                });
+            const newAmount = prompt("Yeni Tutarı Girin (İptal için boş bırakın):", tx.amount);
+            if (newAmount === null || newAmount.trim() === "") return;
+
+            const newDesc = prompt("Yeni Açıklamayı Girin:", tx.desc || '');
+            if (newDesc === null) return;
+
+            const parsedCents = toCents(newAmount);
+            if (parsedCents <= 0) {
+                return alert("Tutar sıfırdan büyük geçerli bir sayı olmalıdır.");
             }
+
+            await db.ref('savingsTransactions/' + id).update({
+                amount: fromCents(parsedCents),
+                desc: newDesc.trim()
+            });
         }
 
         async function deleteTx(id) {
-            if(!verifyPin()) return;
-            if(confirm("Bu işlemi kalıcı olarak silmek istediğinize emin misiniz?")) {
+            if (!verifyPin()) return;
+            if (confirm("Bu işlemi kalıcı olarak silmek istediğinize emin misiniz?")) {
                 await db.ref('savingsTransactions/' + id).remove();
             }
         }
 
         async function toggleAutoPay(isChecked) {
-            if(verifyPin()) {
+            if (verifyPin()) {
                 await db.ref('savingsSettings/autoPay').set(isChecked);
-                if(isChecked) checkAutoPayProcess(); 
+                if (isChecked && transactionsLoaded) checkAutoPayProcess();
             } else {
-                document.getElementById('autoPayCheckbox').checked = !isChecked; 
+                document.getElementById('autoPayCheckbox').checked = !isChecked;
             }
         }
 
         async function checkAutoPayProcess() {
-            if (autoPayProcessing || !targetUsers.length) return;
+            if (autoPayProcessing || !targetUsers.length || !transactionsLoaded) return;
             autoPayProcessing = true;
             try {
-            const snap = await db.ref('savingsSettings').once('value');
-            const settings = snap.val() || {};
-            
-            if(!settings.autoPay) return;
+                const snap = await db.ref('savingsSettings').once('value');
+                const settings = snap.val() || {};
 
-            const currentMonthStr = getCurrentRealMonthStr();
-            
-            if(settings.lastProcessedMonth !== currentMonthStr) {
-                let hasProcessed = false;
-                const todayStr = formatDateYMD(new Date());
-                
-                for(let u of targetUsers) {
-                    const unpaidMap = userUnpaidMonths[u] || {};
-                    let totalDue = 0;
-                    Object.keys(unpaidMap).forEach(mKey => {
-                        if (mKey <= currentMonthStr) {
-                            totalDue += unpaidMap[mKey];
-                        }
+                if (!settings.autoPay) return;
+
+                const currentMonthStr = getCurrentRealMonthStr();
+
+                if (settings.lastProcessedMonth !== currentMonthStr) {
+                    const todayStr = formatDateYMD(new Date());
+                    const updates = {};
+                    let hasProcessed = false;
+
+                    targetUsers.forEach(u => {
+                        const unpaidMap = userUnpaidMonthsCents[u] || {};
+                        Object.keys(unpaidMap).sort().forEach(mKey => {
+                            const dueCents = unpaidMap[mKey] || 0;
+                            if (mKey <= currentMonthStr && dueCents > 0) {
+                                buildPaymentPairUpdates(
+                                    updates,
+                                    u,
+                                    fromCents(dueCents),
+                                    `Otomatik Sistem Tahsilatı (${formatMonthTitle(mKey)})`,
+                                    todayStr,
+                                    mKey
+                                );
+                                hasProcessed = true;
+                            }
+                        });
                     });
 
-                    if(totalDue > 0) {
-                        await writePaymentPair(u, totalDue, `Otomatik Sistem Tahsilatı (${currentMonthStr})`, todayStr);
-                        hasProcessed = true;
+                    if (hasProcessed) {
+                        await db.ref('savingsTransactions').update(updates);
+                    }
+
+                    await db.ref('savingsSettings/lastProcessedMonth').set(currentMonthStr);
+
+                    if (hasProcessed) {
+                        alert(`✅ Yeni ay (${formatMonthTitle(currentMonthStr)}) tespit edildi. Kullanıcıların vadesi gelen taksit borçları otomatik olarak birikimlerinden düşüldü.`);
                     }
                 }
-                
-                await db.ref('savingsSettings/lastProcessedMonth').set(currentMonthStr);
-                
-                if(hasProcessed) {
-                    alert(`✅ Yeni ay (${currentMonthStr}) tespit edildi. Kullanıcıların taksit borçları otomatik olarak birikimlerinden düşüldü.`);
-                }
-            }
             } finally {
                 autoPayProcessing = false;
             }

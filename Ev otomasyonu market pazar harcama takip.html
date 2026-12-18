@@ -4147,41 +4147,88 @@ function istekKontrolListesiAc(){
 }
 </script>
 
-<!-- TAŞINABİLİR KLASİK ANALOG / DİJİTAL SAAT MODÜLÜ (KlasikSaatWidget) -->
+<!-- TAŞINABİLİR KLASİK ANALOG / DİJİTAL SAAT MODÜLÜ (KlasikSaatWidget v2.0) -->
 <script>
 /*!
- * KlasikSaatWidget v1.0 — Bağımsız Taşınabilir Analog & Dijital Canlı Saat Modülü
+ * KlasikSaatWidget v2.0 — Bağımsız Taşınabilir 8 Modlu Analog & Dijital Canlı Saat Modülü
  * Sıfır harici bağımlılık · Vanilla JS + Saf CSS · SVG 60 çizgili tek-oluşturma performans mimarisi
- * API: KlasikSaatWidget.mount(opts), setMode(mode), setScale(scale), getSettings(), destroy()
+ * Serbest sürükle-bırak (Pointer Events + ayrı tutma alanı) + Alt+Ok klavye taşıma + 8 görünüm modu
+ * API: mount(opts), setMode(mode), setScale(scale), setPosition(x, y), resetPosition(), getSettings(), refreshLayout(), destroy()
  */
 (function (global) {
     'use strict';
 
     var MODES = [
-        { id: 'digital-sec', label: 'Dijital saniyeli (SS:DD:sn)' },
-        { id: 'digital-short', label: 'Dijital kısa (SS:DD)' },
-        { id: 'analog', label: 'Klasik analog kadran + dijital saat' },
-        { id: 'date-time', label: 'Tarih + saat (GG.AA.YYYY Gün)' }
+        { id: 'analog-only', label: 'Sadece Analog (Saniyeli)', desc: 'Dijital metinsiz 60 çizgili klasik SVG kadran' },
+        { id: 'analog-calm', label: 'Sadece Analog (Saniyesiz / Yalın)', desc: 'Saniye ibresi gizli, yalnız akrep ve yelkovan' },
+        { id: 'analog-digital', label: 'Klasik Analog + Dijital (Saniyeli)', desc: 'Ayrıntılı SVG kadran ve yanında SS:DD:sn' },
+        { id: 'analog-date-digital', label: 'Klasik Analog + Tarih + Dijital', desc: 'Kadran yanında GG.AA.YYYY Gün ve SS:DD:sn' },
+        { id: 'digital-seconds', label: 'Dijital Saniyeli', desc: 'SS:DD:sn (24 saat, küçük vurgulu saniye)' },
+        { id: 'digital-short', label: 'Sadece Dijital — Kısa', desc: 'SS:DD (saniyesiz, yalın kart)' },
+        { id: 'digital-bare', label: 'Sadece Dijital — Minimal (Şeffaf)', desc: 'Çerçevesiz ve şeffaf arka planlı sade saat' },
+        { id: 'date-time', label: 'Tarih + Dijital Saat', desc: 'Üstte GG.AA.YYYY Gün, altta SS:DD:sn' }
     ];
-    var VALID_MODES = { 'digital-sec': 1, 'digital-short': 1, 'analog': 1, 'date-time': 1 };
+
+    var VALID_MODES = {
+        'analog-only': 1,
+        'analog-calm': 1,
+        'analog-digital': 1,
+        'analog-date-digital': 1,
+        'digital-seconds': 1,
+        'digital-short': 1,
+        'digital-bare': 1,
+        'date-time': 1
+    };
+
+    var MODE_ALIASES = {
+        'analog': 'analog-digital',
+        'digital-sec': 'digital-seconds'
+    };
+
     var SVG_NS = 'http://www.w3.org/2000/svg';
     var STYLE_ID = 'ksw-widget-styles';
+    var EDGE_MARGIN = 8;
+    var DRAG_THRESHOLD = 6;
 
     var state = {
         mounted: false,
         options: null,
-        mode: 'digital-sec',
+        mode: 'digital-seconds',
         scale: 2,
+        position: null,
         timer: null,
         root: null,
+        shellEl: null,
+        handleBtn: null,
         triggerBtn: null,
+        srRegion: null,
         modalBackdrop: null,
         modalEl: null,
+        modalStatusEl: null,
         lastFocus: null,
+        previewSnapshot: null,
         refs: null,
         listeners: [],
-        resizeTimer: null
+        resizeTimer: null,
+        drag: {
+            active: false,
+            moved: false,
+            pointerId: null,
+            startX: 0,
+            startY: 0,
+            origLeft: 0,
+            origTop: 0,
+            suppressUntil: 0
+        }
     };
+
+    function normalizeMode(mode, fallback) {
+        if (typeof mode === 'string') {
+            var mapped = MODE_ALIASES[mode] || mode;
+            if (VALID_MODES[mapped]) return mapped;
+        }
+        return VALID_MODES[fallback] ? fallback : 'digital-seconds';
+    }
 
     function clampScale(v) {
         var n = parseFloat(v);
@@ -4190,6 +4237,14 @@ function istekKontrolListesiAc(){
         if (n < 1) return 1;
         if (n > 3) return 3;
         return n;
+    }
+
+    function normalizePosition(pos) {
+        if (!pos || typeof pos !== 'object') return null;
+        var x = Number(pos.x);
+        var y = Number(pos.y);
+        if (!isFinite(x) || !isFinite(y)) return null;
+        return { x: Math.round(x), y: Math.round(y) };
     }
 
     function readStorage(key) {
@@ -4220,6 +4275,15 @@ function istekKontrolListesiAc(){
         }
     }
 
+    function persistSettings() {
+        if (!state.options) return;
+        writeStorage(state.options.storageKey, {
+            mode: state.mode,
+            scale: state.scale,
+            position: state.position ? { x: state.position.x, y: state.position.y } : null
+        });
+    }
+
     function addListener(target, type, fn, opts) {
         if (!target) return;
         target.addEventListener(type, fn, opts);
@@ -4232,6 +4296,14 @@ function istekKontrolListesiAc(){
             try { l.target.removeEventListener(l.type, l.fn, l.opts); } catch (e) {}
         }
         state.listeners = [];
+    }
+
+    function announce(msg) {
+        if (!state.srRegion) return;
+        state.srRegion.textContent = '';
+        setTimeout(function () {
+            if (state.srRegion) state.srRegion.textContent = msg;
+        }, 10);
     }
 
     function getTimeParts(timeZone) {
@@ -4291,54 +4363,83 @@ function istekKontrolListesiAc(){
         var style = document.createElement('style');
         style.id = STYLE_ID;
         style.textContent = [
-            '.ksw-root{position:fixed;bottom:16px;right:16px;z-index:var(--ksw-z,960);transform:scale(var(--clock-scale,2));transform-origin:bottom right;max-width:calc(100vw - 24px);box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}',
-            '.ksw-clock{appearance:none;display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:14px;background:var(--card-bg,#ffffff);color:var(--text-main,#1d2e47);border:1.5px solid var(--v35-stroke,#cbd5e1);box-shadow:0 8px 22px rgba(2,6,23,0.16);cursor:pointer;line-height:1.1;transition:border-color .18s ease,box-shadow .18s ease,background .2s ease;text-align:left;}',
-            'body[data-theme="gece"] .ksw-clock,html[data-theme="dark"] .ksw-clock,body.dark .ksw-clock{background:var(--card-bg,#111e30);color:var(--text-main,#eaf1fb);border-color:var(--v35-stroke,#22324d);box-shadow:0 8px 24px rgba(0,0,0,0.45);}',
-            '.ksw-clock:hover{border-color:var(--primary,#286ce8);box-shadow:0 10px 26px rgba(40,108,232,0.22);}',
-            '.ksw-clock:focus-visible{outline:2px solid var(--primary,#286ce8);outline-offset:2px;}',
+            '.ksw-root{position:fixed;bottom:16px;right:16px;z-index:var(--ksw-z,70);transform:scale(var(--clock-scale,2));transform-origin:bottom right;max-width:calc(100vw - 16px);box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none;}',
+            '.ksw-root[data-positioned="true"]{transform-origin:top left;right:auto;bottom:auto;}',
+            '.ksw-root.ksw-dragging .ksw-shell{box-shadow:0 14px 34px rgba(2,6,23,0.28);border-color:var(--primary,#286ce8);}',
+            '.ksw-shell{display:inline-flex;align-items:center;gap:4px;padding:4px 8px 4px 4px;border-radius:14px;background:var(--card-bg,#ffffff);color:var(--text-main,#1d2e47);border:1.5px solid var(--v35-stroke,#cbd5e1);box-shadow:0 8px 22px rgba(2,6,23,0.16);transition:border-color .18s ease,box-shadow .18s ease,background .2s ease;}',
+            'body[data-theme="gece"] .ksw-shell,html[data-theme="dark"] .ksw-shell,body.dark .ksw-shell{background:var(--card-bg,#111e30);color:var(--text-main,#eaf1fb);border-color:var(--v35-stroke,#22324d);box-shadow:0 8px 24px rgba(0,0,0,0.45);}',
+            '.ksw-shell:hover{border-color:var(--primary,#286ce8);box-shadow:0 10px 26px rgba(40,108,232,0.22);}',
+            '.ksw-root[data-mode="analog-only"] .ksw-shell,.ksw-root[data-mode="analog-calm"] .ksw-shell{border-radius:999px;padding:4px 5px 4px 4px;gap:2px;}',
+            '.ksw-root[data-mode="digital-bare"] .ksw-shell{background:transparent;border-color:transparent;box-shadow:none;padding:3px 6px 3px 3px;}',
+            'body[data-theme="gece"] .ksw-root[data-mode="digital-bare"] .ksw-shell,html[data-theme="dark"] .ksw-root[data-mode="digital-bare"] .ksw-shell,body.dark .ksw-root[data-mode="digital-bare"] .ksw-shell{background:transparent;border-color:transparent;box-shadow:none;}',
+            '.ksw-root[data-mode="digital-bare"] .ksw-shell:hover,.ksw-root[data-mode="digital-bare"] .ksw-shell:focus-within,.ksw-root[data-mode="digital-bare"].ksw-dragging .ksw-shell{background:rgba(255,255,255,0.82);border-color:var(--v35-stroke,#cbd5e1);box-shadow:0 6px 18px rgba(2,6,23,0.12);backdrop-filter:blur(6px);}',
+            'body[data-theme="gece"] .ksw-root[data-mode="digital-bare"] .ksw-shell:hover,body[data-theme="gece"] .ksw-root[data-mode="digital-bare"] .ksw-shell:focus-within,body[data-theme="gece"] .ksw-root[data-mode="digital-bare"].ksw-dragging .ksw-shell,html[data-theme="dark"] .ksw-root[data-mode="digital-bare"] .ksw-shell:hover,body.dark .ksw-root[data-mode="digital-bare"] .ksw-shell:hover{background:rgba(17,30,48,0.82);border-color:#2c4268;box-shadow:0 6px 18px rgba(0,0,0,0.38);}',
+            '.ksw-root[data-mode="digital-bare"] .ksw-hm{text-shadow:0 1px 3px rgba(255,255,255,0.65);}',
+            'body[data-theme="gece"] .ksw-root[data-mode="digital-bare"] .ksw-hm,html[data-theme="dark"] .ksw-root[data-mode="digital-bare"] .ksw-hm,body.dark .ksw-root[data-mode="digital-bare"] .ksw-hm{text-shadow:0 1px 4px rgba(0,0,0,0.75);}',
+            '.ksw-drag-handle{appearance:none;border:none;background:transparent;color:var(--text-muted,#64748b);width:18px;min-height:26px;padding:2px 1px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;flex-shrink:0;opacity:.7;transition:opacity .15s ease,background .15s ease,color .15s ease;}',
+            '.ksw-root[data-mode="digital-bare"] .ksw-drag-handle{opacity:.42;}',
+            '.ksw-shell:hover .ksw-drag-handle,.ksw-drag-handle:focus-visible,.ksw-root.ksw-dragging .ksw-drag-handle{opacity:1;}',
+            '.ksw-drag-handle:hover{background:rgba(40,108,232,0.12);color:var(--primary,#286ce8);}',
+            '.ksw-root.ksw-dragging .ksw-drag-handle{cursor:grabbing;background:rgba(40,108,232,0.18);color:var(--primary,#286ce8);}',
+            '.ksw-drag-handle:focus-visible,.ksw-clock:focus-visible{outline:2px solid var(--primary,#286ce8);outline-offset:2px;}',
+            '.ksw-drag-handle svg{width:10px;height:16px;display:block;fill:currentColor;}',
+            '.ksw-clock{appearance:none;border:none;background:transparent;color:inherit;display:inline-flex;align-items:center;gap:8px;padding:2px;border-radius:10px;cursor:pointer;line-height:1.1;text-align:left;font-family:inherit;}',
             '.ksw-dial-wrap{width:46px;height:46px;flex:0 0 46px;display:none;}',
-            '.ksw-clock[data-mode="analog"] .ksw-dial-wrap{display:block;}',
+            '.ksw-root[data-mode="analog-only"] .ksw-dial-wrap,.ksw-root[data-mode="analog-calm"] .ksw-dial-wrap,.ksw-root[data-mode="analog-digital"] .ksw-dial-wrap,.ksw-root[data-mode="analog-date-digital"] .ksw-dial-wrap{display:block;}',
             '.ksw-dial{width:46px;height:46px;display:block;overflow:visible;}',
             '.ksw-dial-face{fill:var(--bg,#f8fafc);stroke:var(--v35-stroke,#94a3b8);stroke-width:2.2;}',
             'body[data-theme="gece"] .ksw-dial-face,html[data-theme="dark"] .ksw-dial-face,body.dark .ksw-dial-face{fill:#0b1220;stroke:#2c4268;}',
-            '.ksw-dial-ring{fill:none;stroke:var(--primary,#286ce8);stroke-opacity:.22;stroke-width:1;}',
+            '.ksw-dial-ring{fill:none;stroke:var(--primary,#286ce8);stroke-opacity:.25;stroke-width:1;}',
             '.ksw-tick-major{stroke:var(--text-main,#1e293b);stroke-linecap:round;}',
             '.ksw-tick-minor{stroke:var(--text-muted,#64748b);stroke-linecap:round;opacity:.75;}',
             '.ksw-hand-hour{stroke:var(--text-main,#1e293b);stroke-width:4;stroke-linecap:round;}',
             '.ksw-hand-minute{stroke:var(--text-main,#1e293b);stroke-width:3;stroke-linecap:round;}',
-            '.ksw-hand-second{stroke:var(--danger,#ef4444);stroke-width:1.5;stroke-linecap:round;}',
+            '.ksw-hand-second{stroke:var(--danger,#ef4444);stroke-width:1.5;stroke-linecap:round;transition:opacity .15s ease;}',
+            '.ksw-root[data-mode="analog-calm"] .ksw-hand-second{opacity:0;visibility:hidden;}',
             '.ksw-center-dot{fill:var(--danger,#ef4444);stroke:var(--card-bg,#ffffff);stroke-width:1;}',
-            'body[data-theme="gece"] .ksw-center-dot{stroke:#111e30;}',
+            'body[data-theme="gece"] .ksw-center-dot,html[data-theme="dark"] .ksw-center-dot,body.dark .ksw-center-dot{stroke:#111e30;}',
             '.ksw-readout{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-width:0;}',
+            '.ksw-root[data-mode="analog-only"] .ksw-readout,.ksw-root[data-mode="analog-calm"] .ksw-readout{display:none;}',
             '.ksw-date-line{display:none;font-size:9px;font-weight:700;color:var(--text-muted,#64748b);white-space:nowrap;letter-spacing:.2px;}',
-            '.ksw-clock[data-mode="date-time"] .ksw-date-line{display:block;}',
+            '.ksw-root[data-mode="date-time"] .ksw-date-line,.ksw-root[data-mode="analog-date-digital"] .ksw-date-line{display:block;}',
             '.ksw-time-line{display:inline-flex;align-items:baseline;font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-weight:800;letter-spacing:.3px;white-space:nowrap;}',
             '.ksw-hm{font-size:14px;color:var(--text-main,#1d2e47);}',
             '.ksw-sec{font-size:10px;font-weight:800;color:var(--primary,#286ce8);margin-left:1px;}',
-            '.ksw-clock[data-mode="digital-short"] .ksw-sec{display:none;}',
+            '.ksw-root[data-mode="digital-short"] .ksw-sec{display:none;}',
+            '.ksw-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}',
             '.ksw-modal-backdrop{position:fixed;inset:0;z-index:2650;background:rgba(4,9,20,0.68);display:none;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}',
             '.ksw-modal-backdrop[data-open="true"]{display:flex;}',
-            '.ksw-modal{width:min(410px,96vw);max-height:90vh;overflow-y:auto;background:var(--card-bg,#ffffff);color:var(--text-main,#1d2e47);border:1.5px solid var(--v35-stroke,#cbd5e1);border-radius:14px;padding:18px;box-shadow:0 20px 48px rgba(0,0,0,0.35);box-sizing:border-box;}',
+            '.ksw-modal{width:min(460px,96vw);max-height:90vh;overflow-y:auto;background:var(--card-bg,#ffffff);color:var(--text-main,#1d2e47);border:1.5px solid var(--v35-stroke,#cbd5e1);border-radius:14px;padding:18px;box-shadow:0 20px 48px rgba(0,0,0,0.35);box-sizing:border-box;}',
             'body[data-theme="gece"] .ksw-modal,html[data-theme="dark"] .ksw-modal,body.dark .ksw-modal{background:#111e30;color:#eaf1fb;border-color:#22324d;}',
             '.ksw-modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--v35-stroke,#e2e8f0);}',
             '.ksw-modal-head h3{margin:0;font-size:1rem;font-weight:800;color:var(--text-main,#1d2e47);border:none;padding:0;}',
             '.ksw-icon-close{appearance:none;background:var(--bg,#f1f5f9);color:var(--text-main,#1d2e47);border:1px solid var(--v35-stroke,#cbd5e1);border-radius:8px;width:32px;height:32px;font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center;}',
+            'body[data-theme="gece"] .ksw-icon-close{background:#0b1220;color:#eaf1fb;border-color:#22324d;}',
             '.ksw-icon-close:focus-visible,.ksw-btn:focus-visible,.ksw-radio:focus-visible,.ksw-range:focus-visible{outline:2px solid var(--primary,#286ce8);outline-offset:2px;}',
             '.ksw-field{margin-bottom:14px;}',
             '.ksw-field-title{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;font-weight:800;color:var(--text-muted,#64748b);margin-bottom:7px;}',
             '.ksw-modes{display:flex;flex-direction:column;gap:6px;}',
-            '.ksw-mode-opt{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;border:1px solid var(--v35-stroke,#cbd5e1);background:var(--bg,#f8fafc);cursor:pointer;font-size:.84rem;font-weight:600;color:var(--text-main,#1d2e47);}',
-            'body[data-theme="gece"] .ksw-mode-opt{background:#0b1220;border-color:#22324d;color:#eaf1fb;}',
+            '.ksw-mode-opt{display:flex;align-items:flex-start;gap:9px;padding:7px 10px;border-radius:9px;border:1px solid var(--v35-stroke,#cbd5e1);background:var(--bg,#f8fafc);cursor:pointer;font-size:.82rem;color:var(--text-main,#1d2e47);}',
+            'body[data-theme="gece"] .ksw-mode-opt,html[data-theme="dark"] .ksw-mode-opt,body.dark .ksw-mode-opt{background:#0b1220;border-color:#22324d;color:#eaf1fb;}',
             '.ksw-mode-opt:hover{border-color:var(--primary,#286ce8);}',
+            '.ksw-mode-opt input{margin-top:2px;flex-shrink:0;}',
+            '.ksw-mode-txt{display:flex;flex-direction:column;gap:2px;}',
+            '.ksw-mode-txt strong{font-size:.82rem;font-weight:700;}',
+            '.ksw-mode-txt small{font-size:.71rem;color:var(--text-muted,#64748b);line-height:1.25;}',
             '.ksw-range{width:100%;accent-color:var(--primary,#286ce8);cursor:pointer;}',
             '.ksw-scale-val{color:var(--primary,#286ce8);font-weight:900;font-variant-numeric:tabular-nums;}',
             '.ksw-scale-ticks{display:flex;justify-content:space-between;font-size:.7rem;color:var(--text-muted,#64748b);margin-top:3px;}',
-            '.ksw-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;padding-top:12px;border-top:1px solid var(--v35-stroke,#e2e8f0);}',
-            '.ksw-btn{appearance:none;border:1px solid transparent;border-radius:8px;padding:8px 14px;font-size:.84rem;font-weight:700;cursor:pointer;}',
+            '.ksw-hint-line{font-size:.73rem;color:var(--text-muted,#64748b);margin:6px 0 0;line-height:1.35;}',
+            '.ksw-status-note{font-size:.74rem;font-weight:700;color:var(--primary,#286ce8);min-height:16px;margin-top:6px;}',
+            '.ksw-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--v35-stroke,#e2e8f0);}',
+            '.ksw-actions-right{display:flex;gap:8px;}',
+            '.ksw-btn{appearance:none;border:1px solid transparent;border-radius:8px;padding:8px 13px;font-size:.82rem;font-weight:700;cursor:pointer;}',
             '.ksw-btn-primary{background:var(--primary,#286ce8);color:#ffffff;}',
             '.ksw-btn-ghost{background:var(--bg,#f1f5f9);color:var(--text-main,#1d2e47);border-color:var(--v35-stroke,#cbd5e1);}',
-            'body[data-theme="gece"] .ksw-btn-ghost{background:#0b1220;color:#eaf1fb;border-color:#22324d;}',
-            '@media (prefers-reduced-motion:reduce){.ksw-clock{transition:none;}}'
+            'body[data-theme="gece"] .ksw-btn-ghost,html[data-theme="dark"] .ksw-btn-ghost,body.dark .ksw-btn-ghost{background:#0b1220;color:#eaf1fb;border-color:#22324d;}',
+            '.ksw-btn-reset{background:rgba(245,158,11,0.12);color:#b45309;border-color:rgba(245,158,11,0.4);}',
+            'body[data-theme="gece"] .ksw-btn-reset{background:rgba(245,158,11,0.18);color:#fcd34d;border-color:rgba(252,211,77,0.35);}',
+            '@media (prefers-reduced-motion:reduce){.ksw-shell,.ksw-drag-handle,.ksw-hand-second{transition:none;}}'
         ].join('\n');
         document.head.appendChild(style);
     }
@@ -4353,6 +4454,15 @@ function istekKontrolListesiAc(){
             }
         }
         return el;
+    }
+
+    function buildGripSvg() {
+        var svg = createSvgEl('svg', { viewBox: '0 0 10 16', 'aria-hidden': 'true', focusable: 'false' });
+        var coords = [[3, 3], [7, 3], [3, 8], [7, 8], [3, 13], [7, 13]];
+        for (var i = 0; i < coords.length; i++) {
+            svg.appendChild(createSvgEl('circle', { cx: coords[i][0], cy: coords[i][1], r: 1.3 }));
+        }
+        return svg;
     }
 
     function buildAnalogSvg() {
@@ -4398,32 +4508,103 @@ function istekKontrolListesiAc(){
         return { svg: svg, hourHand: hourHand, minuteHand: minuteHand, secondHand: secondHand };
     }
 
-    function applyResponsiveLayout() {
-        if (!state.root || !state.triggerBtn) return;
-        var vw = global.innerWidth || document.documentElement.clientWidth || 1024;
-        var baseW = state.triggerBtn.offsetWidth || 110;
-        var baseH = state.triggerBtn.offsetHeight || 58;
-        var maxFitScale = Math.max(1, Math.min(3, (vw - 24) / Math.max(1, baseW)));
-        var effectiveScale = Math.min(state.scale, Math.floor(maxFitScale * 10) / 10);
-        if (effectiveScale < 1) effectiveScale = 1;
+    function getViewport() {
+        return {
+            w: global.innerWidth || document.documentElement.clientWidth || 1024,
+            h: global.innerHeight || document.documentElement.clientHeight || 768
+        };
+    }
 
-        state.root.style.setProperty('--clock-scale', String(effectiveScale));
+    function computeEffectiveScale(targetScale) {
+        if (!state.root || !state.shellEl) return clampScale(targetScale);
+        var vp = getViewport();
+        var baseW = state.shellEl.offsetWidth || 120;
+        var baseH = state.shellEl.offsetHeight || 56;
+        var maxFitW = (vp.w - EDGE_MARGIN * 2) / Math.max(1, baseW);
+        var maxFitH = (vp.h - EDGE_MARGIN * 2) / Math.max(1, baseH);
+        var maxFit = Math.max(1, Math.min(3, maxFitW, maxFitH));
+        var eff = Math.min(clampScale(targetScale), Math.floor(maxFit * 10) / 10);
+        return eff < 1 ? 1 : eff;
+    }
+
+    function clampCustomCoords(x, y, effectiveScale) {
+        var vp = getViewport();
+        var baseW = state.shellEl ? (state.shellEl.offsetWidth || 120) : 120;
+        var baseH = state.shellEl ? (state.shellEl.offsetHeight || 56) : 56;
+        var sc = effectiveScale || computeEffectiveScale(state.scale);
+        var scaledW = baseW * sc;
+        var scaledH = baseH * sc;
+        var maxX = Math.max(EDGE_MARGIN, vp.w - scaledW - EDGE_MARGIN);
+        var maxY = Math.max(EDGE_MARGIN, vp.h - scaledH - EDGE_MARGIN);
+        var cx = Math.min(maxX, Math.max(EDGE_MARGIN, Math.round(x)));
+        var cy = Math.min(maxY, Math.max(EDGE_MARGIN, Math.round(y)));
+        return { x: cx, y: cy };
+    }
+
+    function applyLayout(overrideScale, overridePos) {
+        if (!state.root || !state.shellEl) return;
+        var scTarget = overrideScale !== undefined ? overrideScale : state.scale;
+        var posTarget = overridePos !== undefined ? overridePos : state.position;
+        var effScale = computeEffectiveScale(scTarget);
+
+        state.root.style.setProperty('--clock-scale', String(effScale));
+
+        if (posTarget) {
+            state.root.setAttribute('data-positioned', 'true');
+            var clamped = clampCustomCoords(posTarget.x, posTarget.y, effScale);
+            state.root.style.left = clamped.x + 'px';
+            state.root.style.top = clamped.y + 'px';
+            state.root.style.right = 'auto';
+            state.root.style.bottom = 'auto';
+            if (overridePos === undefined) {
+                state.position = clamped;
+            }
+            updateHandlePositionLabel(clamped);
+            return clamped;
+        }
+
+        state.root.setAttribute('data-positioned', 'false');
+        state.root.style.left = 'auto';
+        state.root.style.top = 'auto';
+        state.root.style.right = '16px';
         state.root.style.bottom = '16px';
 
         var avoidSel = state.options && state.options.avoidSelector;
         if (avoidSel) {
             var avoidEl = document.querySelector(avoidSel);
             if (avoidEl && avoidEl.offsetWidth > 0 && avoidEl.offsetHeight > 0) {
+                var vp = getViewport();
                 var aRect = avoidEl.getBoundingClientRect();
-                var scaledW = baseW * effectiveScale;
-                var clockLeft = vw - 16 - scaledW;
-                if (clockLeft < aRect.right + 12) {
-                    var lift = Math.ceil((global.innerHeight - aRect.top) + 10);
-                    var maxLift = Math.max(16, (global.innerHeight || 640) - Math.ceil(baseH * effectiveScale) - 16);
+                var baseW = state.shellEl.offsetWidth || 120;
+                var baseH = state.shellEl.offsetHeight || 56;
+                var scaledW = baseW * effScale;
+                var scaledH = baseH * effScale;
+                var clockLeft = vp.w - 16 - scaledW;
+                var clockTop = vp.h - 16 - scaledH;
+                var horizOverlap = clockLeft < aRect.right + 12 && (vp.w - 16) > aRect.left - 12;
+                var vertOverlap = clockTop < aRect.bottom + 8 && (vp.h - 16) > aRect.top - 8;
+                if (horizOverlap && vertOverlap) {
+                    var lift = Math.ceil((vp.h - aRect.top) + 10);
+                    var maxLift = Math.max(16, vp.h - Math.ceil(scaledH) - EDGE_MARGIN);
                     state.root.style.bottom = Math.min(lift, maxLift) + 'px';
                 }
             }
         }
+        updateHandlePositionLabel(null);
+        return null;
+    }
+
+    function updateHandlePositionLabel(pos) {
+        if (!state.handleBtn) return;
+        var posDesc = pos
+            ? ('Mevcut konum: soldan ' + pos.x + ' piksel, üstten ' + pos.y + ' piksel.')
+            : 'Mevcut konum: varsayılan sağ alt köşe.';
+        state.handleBtn.setAttribute('aria-label', 'Saati taşı. ' + posDesc + ' Fareyle sürükleyin veya Alt+Ok tuşlarını kullanın.');
+    }
+
+    function applyModeDom(mode) {
+        if (!state.root) return;
+        state.root.setAttribute('data-mode', mode);
     }
 
     function updateTick() {
@@ -4443,6 +4624,87 @@ function istekKontrolListesiAc(){
         state.triggerBtn.setAttribute('aria-label', 'Canlı saat ' + t.hh + ':' + t.mm + ':' + t.ss + ' — Saat ayarlarını aç');
     }
 
+    function handleMoveByKeyboard(e) {
+        if (!e.altKey) return;
+        var dx = 0, dy = 0;
+        var step = e.shiftKey ? 48 : 16;
+        if (e.key === 'ArrowLeft') dx = -step;
+        else if (e.key === 'ArrowRight') dx = step;
+        else if (e.key === 'ArrowUp') dy = -step;
+        else if (e.key === 'ArrowDown') dy = step;
+        else return;
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        var startPos = state.position;
+        if (!startPos && state.root) {
+            var r = state.root.getBoundingClientRect();
+            startPos = { x: Math.round(r.left), y: Math.round(r.top) };
+        }
+        if (!startPos) return;
+        KlasikSaatWidget.setPosition(startPos.x + dx, startPos.y + dy);
+    }
+
+    function bindDragEvents() {
+        var handle = state.handleBtn;
+        if (!handle) return;
+
+        addListener(handle, 'pointerdown', function (e) {
+            if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+            var rect = state.root.getBoundingClientRect();
+            state.drag.active = true;
+            state.drag.moved = false;
+            state.drag.pointerId = e.pointerId;
+            state.drag.startX = e.clientX;
+            state.drag.startY = e.clientY;
+            state.drag.origLeft = rect.left;
+            state.drag.origTop = rect.top;
+            try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+        });
+
+        addListener(handle, 'pointermove', function (e) {
+            if (!state.drag.active || e.pointerId !== state.drag.pointerId) return;
+            var dx = e.clientX - state.drag.startX;
+            var dy = e.clientY - state.drag.startY;
+            if (!state.drag.moved) {
+                if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+                state.drag.moved = true;
+                state.root.classList.add('ksw-dragging');
+            }
+            var targetX = state.drag.origLeft + dx;
+            var targetY = state.drag.origTop + dy;
+            var eff = computeEffectiveScale(state.scale);
+            var clamped = clampCustomCoords(targetX, targetY, eff);
+            state.position = clamped;
+            applyLayout();
+        });
+
+        function finishDrag(e) {
+            if (!state.drag.active || (e.pointerId !== undefined && e.pointerId !== state.drag.pointerId)) return;
+            try { handle.releasePointerCapture(state.drag.pointerId); } catch (err) {}
+            var wasMoved = state.drag.moved;
+            state.drag.active = false;
+            state.drag.moved = false;
+            state.drag.pointerId = null;
+            state.root.classList.remove('ksw-dragging');
+            if (wasMoved && state.position) {
+                state.drag.suppressUntil = Date.now() + 260;
+                persistSettings();
+                announce('Saat taşındı: soldan ' + state.position.x + ', üstten ' + state.position.y + ' piksel.');
+            }
+        }
+
+        addListener(handle, 'pointerup', finishDrag);
+        addListener(handle, 'pointercancel', finishDrag);
+        addListener(handle, 'click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+        });
+        addListener(handle, 'keydown', handleMoveByKeyboard);
+        addListener(state.triggerBtn, 'keydown', handleMoveByKeyboard);
+    }
+
     function getFocusable(container) {
         return Array.prototype.slice.call(
             container.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])')
@@ -4451,7 +4713,13 @@ function istekKontrolListesiAc(){
 
     function openModal() {
         if (!state.modalBackdrop || !state.modalEl) return;
+        if (Date.now() < state.drag.suppressUntil) return;
         state.lastFocus = document.activeElement;
+        state.previewSnapshot = {
+            mode: state.mode,
+            scale: state.scale
+        };
+
         var radios = state.modalEl.querySelectorAll('input[name="ksw-mode"]');
         for (var i = 0; i < radios.length; i++) {
             radios[i].checked = (radios[i].value === state.mode);
@@ -4460,6 +4728,7 @@ function istekKontrolListesiAc(){
         var badge = state.modalEl.querySelector('#ksw-scale-badge');
         if (slider) slider.value = String(state.scale);
         if (badge) badge.textContent = state.scale.toFixed(1) + 'x';
+        if (state.modalStatusEl) state.modalStatusEl.textContent = '';
 
         state.modalBackdrop.setAttribute('data-open', 'true');
         state.modalBackdrop.setAttribute('aria-hidden', 'false');
@@ -4469,20 +4738,16 @@ function istekKontrolListesiAc(){
 
     function closeModal(restorePreview) {
         if (!state.modalBackdrop) return;
-        if (restorePreview) {
-            applyModeDom(state.mode);
-            applyResponsiveLayout();
+        if (restorePreview && state.previewSnapshot) {
+            applyModeDom(state.previewSnapshot.mode);
+            applyLayout(state.previewSnapshot.scale, state.position);
         }
+        state.previewSnapshot = null;
         state.modalBackdrop.setAttribute('data-open', 'false');
         state.modalBackdrop.setAttribute('aria-hidden', 'true');
         if (state.lastFocus && typeof state.lastFocus.focus === 'function') {
             try { state.lastFocus.focus(); } catch (e) {}
         }
-    }
-
-    function applyModeDom(mode) {
-        if (!state.triggerBtn) return;
-        state.triggerBtn.setAttribute('data-mode', mode);
     }
 
     function buildModal() {
@@ -4515,7 +4780,7 @@ function istekKontrolListesiAc(){
         modeField.className = 'ksw-field';
         var modeTitle = document.createElement('div');
         modeTitle.className = 'ksw-field-title';
-        modeTitle.textContent = 'Görünüm Modu';
+        modeTitle.textContent = 'Görünüm Modu (8 Seçenek)';
         modeField.appendChild(modeTitle);
 
         var modesWrap = document.createElement('div');
@@ -4529,10 +4794,16 @@ function istekKontrolListesiAc(){
             radio.name = 'ksw-mode';
             radio.value = m.id;
             radio.className = 'ksw-radio';
-            var txt = document.createElement('span');
-            txt.textContent = m.label;
+            var txtWrap = document.createElement('span');
+            txtWrap.className = 'ksw-mode-txt';
+            var strong = document.createElement('strong');
+            strong.textContent = m.label;
+            var small = document.createElement('small');
+            small.textContent = m.desc;
+            txtWrap.appendChild(strong);
+            txtWrap.appendChild(small);
             lbl.appendChild(radio);
-            lbl.appendChild(txt);
+            lbl.appendChild(txtWrap);
             modesWrap.appendChild(lbl);
         }
         modeField.appendChild(modesWrap);
@@ -4567,10 +4838,28 @@ function istekKontrolListesiAc(){
         ticks.className = 'ksw-scale-ticks';
         ticks.innerHTML = '<span>1.0x</span><span>2.0x</span><span>3.0x</span>';
         scaleField.appendChild(ticks);
+
+        var hint = document.createElement('p');
+        hint.className = 'ksw-hint-line';
+        hint.textContent = 'İpucu: Saati sol kenarındaki tutamaktan sürükleyebilir veya odaklıyken Alt + Ok Tuşları (büyük adım: Alt + Shift + Ok) ile taşıyabilirsiniz.';
+        scaleField.appendChild(hint);
+
+        var statusNote = document.createElement('div');
+        statusNote.className = 'ksw-status-note';
+        statusNote.setAttribute('aria-live', 'polite');
+        scaleField.appendChild(statusNote);
+        state.modalStatusEl = statusNote;
         modal.appendChild(scaleField);
 
         var actions = document.createElement('div');
         actions.className = 'ksw-actions';
+        var resetPosBtn = document.createElement('button');
+        resetPosBtn.type = 'button';
+        resetPosBtn.className = 'ksw-btn ksw-btn-reset';
+        resetPosBtn.textContent = '↺ Konumu Sıfırla';
+
+        var rightWrap = document.createElement('div');
+        rightWrap.className = 'ksw-actions-right';
         var cancelBtn = document.createElement('button');
         cancelBtn.type = 'button';
         cancelBtn.className = 'ksw-btn ksw-btn-ghost';
@@ -4579,8 +4868,11 @@ function istekKontrolListesiAc(){
         saveBtn.type = 'button';
         saveBtn.className = 'ksw-btn ksw-btn-primary';
         saveBtn.textContent = 'Kaydet';
-        actions.appendChild(cancelBtn);
-        actions.appendChild(saveBtn);
+        rightWrap.appendChild(cancelBtn);
+        rightWrap.appendChild(saveBtn);
+
+        actions.appendChild(resetPosBtn);
+        actions.appendChild(rightWrap);
         modal.appendChild(actions);
 
         backdrop.appendChild(modal);
@@ -4588,30 +4880,30 @@ function istekKontrolListesiAc(){
         addListener(slider, 'input', function () {
             var val = clampScale(slider.value);
             scaleBadge.textContent = val.toFixed(1) + 'x';
-            if (state.root) {
-                var prev = state.scale;
-                state.scale = val;
-                applyResponsiveLayout();
-                state.scale = prev;
-            }
+            applyLayout(val, state.position);
         });
 
         addListener(modesWrap, 'change', function (e) {
             if (e.target && e.target.name === 'ksw-mode' && VALID_MODES[e.target.value]) {
                 applyModeDom(e.target.value);
-                applyResponsiveLayout();
+                applyLayout(clampScale(slider.value), state.position);
+            }
+        });
+
+        addListener(resetPosBtn, 'click', function () {
+            KlasikSaatWidget.resetPosition();
+            if (state.modalStatusEl) {
+                state.modalStatusEl.textContent = '✓ Saat varsayılan sağ alt köşeye döndürüldü.';
             }
         });
 
         addListener(saveBtn, 'click', function () {
             var checked = modal.querySelector('input[name="ksw-mode"]:checked');
-            var nextMode = checked && VALID_MODES[checked.value] ? checked.value : state.mode;
-            var nextScale = clampScale(slider.value);
-            state.mode = nextMode;
-            state.scale = nextScale;
+            state.mode = checked ? normalizeMode(checked.value, state.mode) : state.mode;
+            state.scale = clampScale(slider.value);
             applyModeDom(state.mode);
-            applyResponsiveLayout();
-            writeStorage(state.options.storageKey, { mode: state.mode, scale: state.scale });
+            applyLayout();
+            persistSettings();
             closeModal(false);
         });
 
@@ -4650,31 +4942,48 @@ function istekKontrolListesiAc(){
             }
             opts = opts || {};
             var storageKey = opts.storageKey || 'klasikSaatWidget.settings';
-            var defaultMode = VALID_MODES[opts.mode] ? opts.mode : 'digital-sec';
+            var defaultMode = normalizeMode(opts.mode, 'digital-seconds');
             var defaultScale = clampScale(opts.scale !== undefined ? opts.scale : 2);
+            var defaultPosition = normalizePosition(opts.position);
             var saved = readStorage(storageKey);
 
             state.options = {
                 storageKey: storageKey,
                 timeZone: opts.timeZone || 'Europe/Istanbul',
                 container: opts.container || document.body,
-                zIndex: opts.zIndex || 960,
+                zIndex: opts.zIndex !== undefined ? opts.zIndex : 70,
                 avoidSelector: opts.avoidSelector || null
             };
-            // Kullanıcının kayıtlı tercihi varsa yeni varsayılan bunu EZMEZ
-            state.mode = (saved && VALID_MODES[saved.mode]) ? saved.mode : defaultMode;
+
+            // Kayıtlı kullanıcı tercihi varsa yeni varsayılan bunu EZMEZ
+            state.mode = (saved && saved.mode !== undefined) ? normalizeMode(saved.mode, defaultMode) : defaultMode;
             state.scale = (saved && saved.scale !== undefined) ? clampScale(saved.scale) : defaultScale;
+            if (saved && Object.prototype.hasOwnProperty.call(saved, 'position')) {
+                state.position = normalizePosition(saved.position);
+            } else {
+                state.position = defaultPosition;
+            }
 
             injectStyles();
 
             var root = document.createElement('div');
             root.className = 'ksw-root';
             root.style.setProperty('--ksw-z', String(state.options.zIndex));
+            root.setAttribute('data-mode', state.mode);
+            root.setAttribute('data-positioned', state.position ? 'true' : 'false');
+
+            var shell = document.createElement('div');
+            shell.className = 'ksw-shell';
+
+            var handleBtn = document.createElement('button');
+            handleBtn.type = 'button';
+            handleBtn.className = 'ksw-drag-handle';
+            handleBtn.title = 'Saati sürükleyerek taşıyın veya Alt+Ok tuşlarıyla konumlandırın';
+            handleBtn.appendChild(buildGripSvg());
 
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'ksw-clock';
-            btn.setAttribute('data-mode', state.mode);
             btn.title = 'Saat ayarlarını aç';
 
             var dialWrap = document.createElement('span');
@@ -4699,10 +5008,22 @@ function istekKontrolListesiAc(){
 
             btn.appendChild(dialWrap);
             btn.appendChild(readout);
-            root.appendChild(btn);
+
+            var srRegion = document.createElement('span');
+            srRegion.className = 'ksw-sr-only';
+            srRegion.setAttribute('aria-live', 'polite');
+            srRegion.setAttribute('aria-atomic', 'true');
+
+            shell.appendChild(handleBtn);
+            shell.appendChild(btn);
+            root.appendChild(shell);
+            root.appendChild(srRegion);
 
             state.root = root;
+            state.shellEl = shell;
+            state.handleBtn = handleBtn;
             state.triggerBtn = btn;
+            state.srRegion = srRegion;
             state.refs = {
                 hourHand: dialParts.hourHand,
                 minuteHand: dialParts.minuteHand,
@@ -4720,27 +5041,29 @@ function istekKontrolListesiAc(){
             host.appendChild(root);
             document.body.appendChild(state.modalBackdrop);
 
+            bindDragEvents();
             addListener(btn, 'click', function () { openModal(); });
             addListener(global, 'resize', function () {
                 clearTimeout(state.resizeTimer);
-                state.resizeTimer = setTimeout(applyResponsiveLayout, 80);
+                state.resizeTimer = setTimeout(function () { applyLayout(); }, 60);
             });
 
             state.mounted = true;
             updateTick();
-            applyResponsiveLayout();
-            setTimeout(applyResponsiveLayout, 150);
+            applyLayout();
+            setTimeout(function () { applyLayout(); }, 150);
             state.timer = setInterval(updateTick, 1000);
             return this;
         },
 
         setMode: function (mode) {
-            if (!VALID_MODES[mode]) return this;
-            state.mode = mode;
+            var next = normalizeMode(mode, null);
+            if (!VALID_MODES[next]) return this;
+            state.mode = next;
             if (state.mounted) {
-                applyModeDom(mode);
-                applyResponsiveLayout();
-                writeStorage(state.options.storageKey, { mode: state.mode, scale: state.scale });
+                applyModeDom(state.mode);
+                applyLayout();
+                persistSettings();
             }
             return this;
         },
@@ -4748,8 +5071,33 @@ function istekKontrolListesiAc(){
         setScale: function (scale) {
             state.scale = clampScale(scale);
             if (state.mounted) {
-                applyResponsiveLayout();
-                writeStorage(state.options.storageKey, { mode: state.mode, scale: state.scale });
+                applyLayout();
+                persistSettings();
+            }
+            return this;
+        },
+
+        setPosition: function (x, y) {
+            var pos = normalizePosition({ x: x, y: y });
+            if (!pos) return this;
+            if (state.mounted) {
+                var eff = computeEffectiveScale(state.scale);
+                state.position = clampCustomCoords(pos.x, pos.y, eff);
+                applyLayout();
+                persistSettings();
+                announce('Saat konumu güncellendi: soldan ' + state.position.x + ', üstten ' + state.position.y + ' piksel.');
+            } else {
+                state.position = pos;
+            }
+            return this;
+        },
+
+        resetPosition: function () {
+            state.position = null;
+            if (state.mounted) {
+                applyLayout();
+                persistSettings();
+                announce('Saat konumu varsayılan sağ alt köşeye sıfırlandı.');
             }
             return this;
         },
@@ -4758,14 +5106,19 @@ function istekKontrolListesiAc(){
             return {
                 mode: state.mode,
                 scale: state.scale,
+                position: state.position ? { x: state.position.x, y: state.position.y } : null,
                 storageKey: state.options ? state.options.storageKey : 'klasikSaatWidget.settings',
                 timeZone: state.options ? state.options.timeZone : 'Europe/Istanbul'
             };
         },
 
-        reposition: function () {
-            applyResponsiveLayout();
+        refreshLayout: function () {
+            if (state.mounted) applyLayout();
             return this;
+        },
+
+        reposition: function () {
+            return this.refreshLayout();
         },
 
         destroy: function () {
@@ -4777,10 +5130,18 @@ function istekKontrolListesiAc(){
             var st = document.getElementById(STYLE_ID);
             if (st && st.parentNode) st.parentNode.removeChild(st);
             state.root = null;
+            state.shellEl = null;
+            state.handleBtn = null;
             state.triggerBtn = null;
+            state.srRegion = null;
             state.modalBackdrop = null;
             state.modalEl = null;
+            state.modalStatusEl = null;
+            state.previewSnapshot = null;
             state.refs = null;
+            state.drag.active = false;
+            state.drag.moved = false;
+            state.drag.pointerId = null;
             state.mounted = false;
             return this;
         }
@@ -4789,13 +5150,16 @@ function istekKontrolListesiAc(){
     global.KlasikSaatWidget = KlasikSaatWidget;
 })(typeof window !== 'undefined' ? window : this);
 </script>
-<!-- HİCRÎ / MİLADÎ TAKVİM VE ÖZEL GÜNLER MODÜLÜ (KaraaslanTakvimWidget) -->
+<!-- HİCRÎ / MİLADÎ TAKVİM VE ÖZEL GÜNLER MODÜLÜ (KaraaslanTakvimWidget v2.0) -->
 <script>
 (function (global) {
     'use strict';
 
     var STYLE_ID = 'kht-takvim-styles';
     var DAY_MS = 86400000;
+    var EDGE_MARGIN = 8;
+    var DRAG_THRESHOLD = 6;
+    var SVG_NS = 'http://www.w3.org/2000/svg';
     var GUN_ADLARI = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
     var AY_ADLARI = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 
@@ -4829,26 +5193,47 @@ function istekKontrolListesiAc(){
         12: 'Zilhicce: Hac ibadetinin ve Kurban Bayramı’nın idrak edildiği, Hicrî yılın son ve haram ayıdır.'
     };
 
-    // Doğrulanmış Türkiye Diyanet dini günleri tablosu (genişletilebilir: 2026, 2027, ...)
+    // Doğrulanmış / genişletilebilir Türkiye dini günleri tablosu (cari yıl 2026 + takip eden yıl 2027)
     var verifiedTurkeyDates = {
         2026: [
-            { date: '2026-01-15', title: 'Miraç Kandili', cat: 'dini', badge: 'Dini', desc: 'Recep ayının 27. gecesi idrak edilen mübarek gece.' },
-            { date: '2026-02-02', title: 'Berat Kandili', cat: 'dini', badge: 'Dini', desc: 'Şaban ayının 15. gecesi idrak edilen mübarek gece.' },
-            { date: '2026-02-19', title: 'Ramazan Başlangıcı', cat: 'dini', badge: 'Dini', desc: 'Mübarek Ramazan ayının ve oruç ibadetinin ilk günü.' },
-            { date: '2026-03-16', title: 'Kadir Gecesi', cat: 'dini', badge: 'Dini', desc: 'Ramazan ayının 27. gecesi; bin aydan hayırlı mübarek gece.' },
-            { date: '2026-03-19', title: 'Ramazan Bayramı Arifesi', cat: 'dini', badge: 'Yarım Gün Tatil', desc: 'Ramazan ayının son günü (öğleden sonra yarım gün resmî tatil).' },
-            { date: '2026-03-20', title: 'Ramazan Bayramı 1. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Ramazan Bayramı’nın birinci günü.' },
-            { date: '2026-03-21', title: 'Ramazan Bayramı 2. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Ramazan Bayramı’nın ikinci günü.' },
-            { date: '2026-03-22', title: 'Ramazan Bayramı 3. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Ramazan Bayramı’nın üçüncü günü.' },
-            { date: '2026-05-26', title: 'Kurban Bayramı Arifesi', cat: 'dini', badge: 'Yarım Gün Tatil', desc: 'Zilhicce’nin 9. günü (öğleden sonra yarım gün resmî tatil).' },
-            { date: '2026-05-27', title: 'Kurban Bayramı 1. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Kurban Bayramı’nın birinci günü.' },
-            { date: '2026-05-28', title: 'Kurban Bayramı 2. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Kurban Bayramı’nın ikinci günü.' },
-            { date: '2026-05-29', title: 'Kurban Bayramı 3. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Kurban Bayramı’nın üçüncü günü.' },
-            { date: '2026-05-30', title: 'Kurban Bayramı 4. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Kurban Bayramı’nın dördüncü günü.' },
-            { date: '2026-06-16', title: 'Hicrî Yılbaşı (1 Muharrem)', cat: 'dini', badge: 'Dini', desc: '1448 Hicrî yılının ilk günü.' },
-            { date: '2026-06-25', title: 'Aşure Günü', cat: 'dini', badge: 'Dini', desc: 'Muharrem ayının 10. günü.' },
-            { date: '2026-08-24', title: 'Mevlid Kandili', cat: 'dini', badge: 'Dini', desc: 'Hz. Peygamber’in (s.a.v.) dünyaya teşrif gecesi.' },
-            { date: '2026-12-10', title: 'Üç Ayların Başlangıcı ve Regaib Kandili', cat: 'dini', badge: 'Dini', desc: 'Recep ayının ilk günü ve mübarek Regaib gecesi.' }
+            { date: '2026-01-15', title: 'Miraç Kandili', cat: 'dini', badge: 'Dini', desc: 'Recep ayının 27. gecesi idrak edilen mübarek gece.', source: 'Doğrulanmış (Diyanet)' },
+            { date: '2026-02-02', title: 'Berat Kandili', cat: 'dini', badge: 'Dini', desc: 'Şaban ayının 15. gecesi idrak edilen mübarek gece.', source: 'Doğrulanmış (Diyanet)' },
+            { date: '2026-02-19', title: 'Ramazan Başlangıcı', cat: 'dini', badge: 'Dini', desc: 'Mübarek Ramazan ayının ve oruç ibadetinin ilk günü.', source: 'Doğrulanmış (Diyanet)' },
+            { date: '2026-03-16', title: 'Kadir Gecesi', cat: 'dini', badge: 'Dini', desc: 'Ramazan ayının 27. gecesi; bin aydan hayırlı mübarek gece.', source: 'Doğrulanmış (Diyanet)' },
+            { date: '2026-03-19', title: 'Ramazan Bayramı Arifesi', cat: 'dini', badge: 'Yarım Gün Tatil', desc: 'Ramazan ayının son günü (öğleden sonra yarım gün resmî tatil).', source: 'Doğrulanmış (Diyanet)' },
+            { date: '2026-03-20', title: 'Ramazan Bayramı 1. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Ramazan Bayramı’nın birinci günü.', source: 'Doğrulanmış (Diyanet)' },
+            { date: '2026-03-21', title: 'Ramazan Bayramı 2. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Ramazan Bayramı’nın ikinci günü.', source: 'Doğrulanmış (Diyanet)' },
+            { date: '2026-03-22', title: 'Ramazan Bayramı 3. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Ramazan Bayramı’nın üçüncü günü.', source: 'Doğrulanmış (Diyanet)' },
+            { date: '2026-05-26', title: 'Kurban Bayramı Arifesi', cat: 'dini', badge: 'Yarım Gün Tatil', desc: 'Zilhicce’nin 9. günü (öğleden sonra yarım gün resmî tatil).', source: 'Doğrulanmış (Diyanet)' },
+            { date: '2026-05-27', title: 'Kurban Bayramı 1. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Kurban Bayramı’nın birinci günü.', source: 'Doğrulanmış (Diyanet)' },
+            { date: '2026-05-28', title: 'Kurban Bayramı 2. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Kurban Bayramı’nın ikinci günü.', source: 'Doğrulanmış (Diyanet)' },
+            { date: '2026-05-29', title: 'Kurban Bayramı 3. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Kurban Bayramı’nın üçüncü günü.', source: 'Doğrulanmış (Diyanet)' },
+            { date: '2026-05-30', title: 'Kurban Bayramı 4. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Kurban Bayramı’nın dördüncü günü.', source: 'Doğrulanmış (Diyanet)' },
+            { date: '2026-06-16', title: 'Hicrî Yılbaşı (1 Muharrem)', cat: 'dini', badge: 'Dini', desc: '1448 Hicrî yılının ilk günü.', source: 'Doğrulanmış (Diyanet)' },
+            { date: '2026-06-25', title: 'Aşure Günü', cat: 'dini', badge: 'Dini', desc: 'Muharrem ayının 10. günü.', source: 'Doğrulanmış (Diyanet)' },
+            { date: '2026-08-24', title: 'Mevlid Kandili', cat: 'dini', badge: 'Dini', desc: 'Hz. Peygamber’in (s.a.v.) dünyaya teşrif gecesi.', source: 'Doğrulanmış (Diyanet)' },
+            { date: '2026-12-10', title: 'Üç Ayların Başlangıcı ve Regaib Kandili', cat: 'dini', badge: 'Dini', desc: 'Recep ayının ilk günü ve mübarek Regaib gecesi.', source: 'Doğrulanmış (Diyanet)' }
+        ],
+        2027: [
+            { date: '2027-01-04', title: 'Miraç Kandili', cat: 'dini', badge: 'Dini', desc: 'Recep ayının 27. gecesi idrak edilen mübarek gece.', source: 'Takvim Tablosu (2027)' },
+            { date: '2027-01-22', title: 'Berat Kandili', cat: 'dini', badge: 'Dini', desc: 'Şaban ayının 15. gecesi idrak edilen mübarek gece.', source: 'Takvim Tablosu (2027)' },
+            { date: '2027-02-08', title: 'Ramazan Başlangıcı', cat: 'dini', badge: 'Dini', desc: 'Mübarek Ramazan ayının ve oruç ibadetinin ilk günü.', source: 'Takvim Tablosu (2027)' },
+            { date: '2027-03-05', title: 'Kadir Gecesi', cat: 'dini', badge: 'Dini', desc: 'Ramazan ayının 27. gecesi; bin aydan hayırlı mübarek gece.', source: 'Takvim Tablosu (2027)' },
+            { date: '2027-03-08', title: 'Ramazan Bayramı Arifesi', cat: 'dini', badge: 'Yarım Gün Tatil', desc: 'Ramazan ayının son günü (öğleden sonra yarım gün resmî tatil).', source: 'Takvim Tablosu (2027)' },
+            { date: '2027-03-09', title: 'Ramazan Bayramı 1. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Ramazan Bayramı’nın birinci günü.', source: 'Takvim Tablosu (2027)' },
+            { date: '2027-03-10', title: 'Ramazan Bayramı 2. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Ramazan Bayramı’nın ikinci günü.', source: 'Takvim Tablosu (2027)' },
+            { date: '2027-03-11', title: 'Ramazan Bayramı 3. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Ramazan Bayramı’nın üçüncü günü.', source: 'Takvim Tablosu (2027)' },
+            { date: '2027-05-15', title: 'Kurban Bayramı Arifesi', cat: 'dini', badge: 'Yarım Gün Tatil', desc: 'Zilhicce’nin 9. günü (öğleden sonra yarım gün resmî tatil).', source: 'Takvim Tablosu (2027)' },
+            { date: '2027-05-16', title: 'Kurban Bayramı 1. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Kurban Bayramı’nın birinci günü.', source: 'Takvim Tablosu (2027)' },
+            { date: '2027-05-17', title: 'Kurban Bayramı 2. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Kurban Bayramı’nın ikinci günü.', source: 'Takvim Tablosu (2027)' },
+            { date: '2027-05-18', title: 'Kurban Bayramı 3. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Kurban Bayramı’nın üçüncü günü.', source: 'Takvim Tablosu (2027)' },
+            { date: '2027-05-19', title: 'Kurban Bayramı 4. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Kurban Bayramı’nın dördüncü günü.', source: 'Takvim Tablosu (2027)' },
+            { date: '2027-06-06', title: 'Hicrî Yılbaşı (1 Muharrem)', cat: 'dini', badge: 'Dini', desc: '1449 Hicrî yılının ilk günü.', source: 'Takvim Tablosu (2027)' },
+            { date: '2027-06-15', title: 'Aşure Günü', cat: 'dini', badge: 'Dini', desc: 'Muharrem ayının 10. günü.', source: 'Takvim Tablosu (2027)' },
+            { date: '2027-08-14', title: 'Mevlid Kandili', cat: 'dini', badge: 'Dini', desc: 'Hz. Peygamber’in (s.a.v.) dünyaya teşrif gecesi.', source: 'Takvim Tablosu (2027)' },
+            { date: '2027-11-29', title: 'Üç Ayların Başlangıcı', cat: 'dini', badge: 'Dini', desc: 'Recep ayının ve mübarek Üç Aylar’ın ilk günü.', source: 'Takvim Tablosu (2027)' },
+            { date: '2027-12-02', title: 'Regaib Kandili', cat: 'dini', badge: 'Dini', desc: 'Recep ayının ilk Cuma gecesi (Perşembe akşamı).', source: 'Takvim Tablosu (2027)' },
+            { date: '2027-12-24', title: 'Miraç Kandili', cat: 'dini', badge: 'Dini', desc: '1449 Recep ayının 27. gecesi idrak edilen mübarek gece.', source: 'Takvim Tablosu (2027)' }
         ]
     };
 
@@ -5011,7 +5396,6 @@ function istekKontrolListesiAc(){
             }
             var tomorrowHp = getHijriParts(ymdFromUtc(ms + DAY_MS));
             var dow = new Date(ms).getUTCDay();
-            // Regaib Kandili: Recep ayının ilk Cuma gecesi (Perşembe akşamı)
             if (dow === 4 && tomorrowHp && tomorrowHp.month === 7 && tomorrowHp.day >= 1 && tomorrowHp.day <= 7) {
                 out.push({
                     date: ymd,
@@ -5022,7 +5406,6 @@ function istekKontrolListesiAc(){
                     source: 'Hesaplanan'
                 });
             }
-            // Ramazan Bayramı Arifesi: Ramazan'ın son günü (ertesi gün Şevval 1)
             if (hp.month === 9 && tomorrowHp && tomorrowHp.month === 10 && tomorrowHp.day === 1) {
                 out.push({
                     date: ymd,
@@ -5041,7 +5424,6 @@ function istekKontrolListesiAc(){
         if (yearEventsCache[year]) return yearEventsCache[year];
         var events = [];
 
-        // 1. Dini Günler (doğrulanmış tablo öncelikli, yoksa hesaplanan)
         if (Array.isArray(verifiedTurkeyDates[year])) {
             verifiedTurkeyDates[year].forEach(function (ev) {
                 events.push({
@@ -5050,14 +5432,14 @@ function istekKontrolListesiAc(){
                     cat: 'dini',
                     badge: ev.badge || 'Dini',
                     desc: ev.desc || '',
-                    source: 'Doğrulanmış (Diyanet)'
+                    source: ev.source || 'Doğrulanmış (Diyanet)'
                 });
             });
         } else {
             events = events.concat(computeAlgorithmicReligiousEvents(year));
         }
 
-        // 2. Ulusal / Resmî Tatiller ve Anma Günleri (10 Kasım Resmî Tatil DEĞİL, Anma Günüdür!)
+        // Ulusal / Resmî Tatiller ve Anma Günleri (10 Kasım Anma Günüdür, Resmî Tatil DEĞİLDİR)
         var ulusal = [
             { md: '01-01', title: 'Yılbaşı', badge: 'Resmî Tatil', desc: 'Miladî yeni yılın ilk günü (Resmî Tatil).' },
             { md: '03-18', title: 'Çanakkale Zaferi ve Şehitleri Anma Günü', badge: 'Anma Günü', desc: '18 Mart Çanakkale Deniz Zaferi ve aziz şehitlerimizi anma günü.' },
@@ -5082,7 +5464,7 @@ function istekKontrolListesiAc(){
             });
         });
 
-        // 3. Dünya Günleri (Sabit + Değişken tarihli Anneler/Babalar Günü)
+        // Dünya Günleri (Resmî tatil olarak etiketlenmez)
         var dunya = [
             { date: year + '-03-08', title: 'Dünya Kadınlar Günü', desc: 'Kadın hakları ve emeğine dikkat çekilen uluslararası gün.' },
             { date: year + '-03-21', title: 'Dünya Ormancılık Günü / Nevruz', desc: 'Baharın başlangıcı Nevruz ve ormanların korunması günü.' },
@@ -5140,48 +5522,192 @@ function istekKontrolListesiAc(){
         if (days === 0) return 'Bugün';
         if (days === 1) return 'Yarın';
         if (days > 1) return days + ' gün sonra';
-        if (days === -1) return 'Dün';
+        if (days === -1) return 'Dün (Geçti)';
         return Math.abs(days) + ' gün önce';
     }
 
     var state = {
         mounted: false,
+        storageKey: 'karaaslanHome.calendar.settings',
         timeZone: 'Europe/Istanbul',
+        zIndex: 210,
         todayYmd: '',
         viewYear: 2026,
         viewMonth: 12,
         selectedYmd: '',
         filter: 'all',
         pastExpanded: false,
-        pillBtn: null,
+        position: null,
+        pillWrap: null,
+        handleBtn: null,
+        triggerBtn: null,
+        srRegion: null,
         modalBackdrop: null,
         modalEl: null,
         lastFocus: null,
-        dayCheckTimer: null
+        dayCheckTimer: null,
+        resizeTimer: null,
+        drag: {
+            active: false,
+            moved: false,
+            pointerId: null,
+            startX: 0,
+            startY: 0,
+            origLeft: 0,
+            origTop: 0,
+            suppressUntil: 0
+        }
     };
+
+    function normalizePosition(pos) {
+        if (!pos || typeof pos !== 'object') return null;
+        var x = Number(pos.x);
+        var y = Number(pos.y);
+        if (!isFinite(x) || !isFinite(y)) return null;
+        return { x: Math.round(x), y: Math.round(y) };
+    }
+
+    function readStorage(key) {
+        try {
+            if (!key || !global.localStorage) return null;
+            var raw = global.localStorage.getItem(key);
+            if (!raw) return null;
+            var parsed = JSON.parse(raw);
+            return parsed && typeof parsed === 'object' ? parsed : null;
+        } catch (err) {
+            if (global.console && console.warn) {
+                console.warn('[KaraaslanTakvimWidget] localStorage okunamadı, oturum içi konum kullanılacak:', err);
+            }
+            return null;
+        }
+    }
+
+    function writeStorage(key, data) {
+        try {
+            if (!key || !global.localStorage) return false;
+            global.localStorage.setItem(key, JSON.stringify(data));
+            return true;
+        } catch (err) {
+            if (global.console && console.warn) {
+                console.warn('[KaraaslanTakvimWidget] localStorage yazılamadı:', err);
+            }
+            return false;
+        }
+    }
+
+    function persistPosition() {
+        writeStorage(state.storageKey, {
+            position: state.position ? { x: state.position.x, y: state.position.y } : null
+        });
+    }
+
+    function announce(msg) {
+        if (!state.srRegion) return;
+        state.srRegion.textContent = '';
+        setTimeout(function () {
+            if (state.srRegion) state.srRegion.textContent = msg;
+        }, 10);
+    }
+
+    function createGripSvg() {
+        var svg = document.createElementNS(SVG_NS, 'svg');
+        svg.setAttribute('viewBox', '0 0 10 16');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+        var coords = [[3, 3], [7, 3], [3, 8], [7, 8], [3, 13], [7, 13]];
+        for (var i = 0; i < coords.length; i++) {
+            var c = document.createElementNS(SVG_NS, 'circle');
+            c.setAttribute('cx', String(coords[i][0]));
+            c.setAttribute('cy', String(coords[i][1]));
+            c.setAttribute('r', '1.3');
+            svg.appendChild(c);
+        }
+        return svg;
+    }
+
+    function notifyClockLayout() {
+        if (global.KlasikSaatWidget && typeof global.KlasikSaatWidget.refreshLayout === 'function') {
+            global.KlasikSaatWidget.refreshLayout();
+        }
+    }
+
+    function clampPillCoords(x, y) {
+        var vw = global.innerWidth || document.documentElement.clientWidth || 1024;
+        var vh = global.innerHeight || document.documentElement.clientHeight || 768;
+        var rect = state.pillWrap ? state.pillWrap.getBoundingClientRect() : { width: 280, height: 52 };
+        var w = rect.width || 280;
+        var h = rect.height || 52;
+        var maxX = Math.max(EDGE_MARGIN, vw - w - EDGE_MARGIN);
+        var maxY = Math.max(EDGE_MARGIN, vh - h - EDGE_MARGIN);
+        return {
+            x: Math.min(maxX, Math.max(EDGE_MARGIN, Math.round(x))),
+            y: Math.min(maxY, Math.max(EDGE_MARGIN, Math.round(y)))
+        };
+    }
+
+    function updateHandleLabel(pos) {
+        if (!state.handleBtn) return;
+        var posDesc = pos
+            ? ('Mevcut konum: soldan ' + pos.x + ' piksel, üstten ' + pos.y + ' piksel.')
+            : 'Mevcut konum: varsayılan sol alt köşe.';
+        state.handleBtn.setAttribute('aria-label', 'Takvimi taşı. ' + posDesc + ' Fareyle sürükleyin veya Alt+Ok tuşlarını kullanın.');
+    }
+
+    function applyPillPosition() {
+        if (!state.pillWrap) return;
+        if (state.position) {
+            state.pillWrap.setAttribute('data-positioned', 'true');
+            var clamped = clampPillCoords(state.position.x, state.position.y);
+            state.position = clamped;
+            state.pillWrap.style.left = clamped.x + 'px';
+            state.pillWrap.style.top = clamped.y + 'px';
+            state.pillWrap.style.bottom = 'auto';
+            state.pillWrap.style.right = 'auto';
+            updateHandleLabel(clamped);
+        } else {
+            state.pillWrap.setAttribute('data-positioned', 'false');
+            state.pillWrap.style.left = '';
+            state.pillWrap.style.top = '';
+            state.pillWrap.style.bottom = '';
+            state.pillWrap.style.right = '';
+            updateHandleLabel(null);
+        }
+        notifyClockLayout();
+    }
 
     function injectStyles() {
         if (document.getElementById(STYLE_ID)) return;
         var st = document.createElement('style');
         st.id = STYLE_ID;
         st.textContent = [
-            '.kht-pill{position:fixed;bottom:16px;left:266px;z-index:950;max-width:min(460px,calc(100vw - 290px));width:auto;appearance:none;display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:9px 14px;border-radius:16px;background:var(--card-bg,#ffffff);color:var(--text-main,#1d2e47);border:1.5px solid var(--v35-stroke,#cbd5e1);box-shadow:0 8px 22px rgba(2,6,23,0.14);cursor:pointer;text-align:left;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:.8rem;line-height:1.25;overflow-wrap:anywhere;transition:border-color .18s ease,box-shadow .18s ease,background .2s ease;}',
+            '.kht-pill{position:fixed;bottom:16px;left:266px;z-index:var(--kht-z,210);max-width:min(480px,calc(100vw - 290px));width:auto;display:inline-flex;align-items:stretch;gap:4px;padding:4px 10px 4px 4px;border-radius:16px;background:var(--card-bg,#ffffff);color:var(--text-main,#1d2e47);border:1.5px solid var(--v35-stroke,#cbd5e1);box-shadow:0 8px 22px rgba(2,6,23,0.14);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:.8rem;line-height:1.25;box-sizing:border-box;user-select:none;-webkit-user-select:none;transition:border-color .18s ease,box-shadow .18s ease,background .2s ease;}',
+            '.kht-pill[data-positioned="true"]{max-width:min(480px,calc(100vw - 16px));}',
+            '.kht-pill.kht-dragging{border-color:var(--primary,#286ce8);box-shadow:0 14px 32px rgba(2,6,23,0.28);}',
             'body[data-theme="gece"] .kht-pill{background:#111e30;color:#eaf1fb;border-color:#22324d;box-shadow:0 8px 24px rgba(0,0,0,0.45);}',
             '.kht-pill:hover{border-color:var(--primary,#286ce8);box-shadow:0 10px 26px rgba(40,108,232,0.2);}',
-            '.kht-pill:focus-visible,.kht-btn:focus-visible,.kht-day:focus-visible,.kht-filter-btn:focus-visible,.kht-past-toggle:focus-visible,.kht-ev-btn:focus-visible{outline:2px solid var(--primary,#286ce8);outline-offset:2px;}',
+            '.kht-drag-handle{appearance:none;border:none;background:transparent;color:var(--text-muted,#64748b);width:20px;min-height:32px;padding:2px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;flex-shrink:0;opacity:.75;transition:opacity .15s ease,background .15s ease,color .15s ease;}',
+            '.kht-drag-handle:hover,.kht-pill.kht-dragging .kht-drag-handle{opacity:1;background:rgba(40,108,232,0.12);color:var(--primary,#286ce8);}',
+            '.kht-pill.kht-dragging .kht-drag-handle{cursor:grabbing;}',
+            '.kht-drag-handle svg{width:10px;height:16px;display:block;fill:currentColor;}',
+            '.kht-pill-trigger{appearance:none;border:none;background:transparent;color:inherit;display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:4px 2px;border-radius:10px;cursor:pointer;text-align:left;font-family:inherit;font-size:inherit;line-height:inherit;overflow-wrap:anywhere;min-width:0;}',
+            '.kht-drag-handle:focus-visible,.kht-pill-trigger:focus-visible,.kht-btn:focus-visible,.kht-day:focus-visible,.kht-filter-btn:focus-visible,.kht-past-toggle:focus-visible,.kht-ev-btn:focus-visible,.kht-close:focus-visible,.kht-reset-pos:focus-visible{outline:2px solid var(--primary,#286ce8);outline-offset:2px;}',
+            '.kht-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}',
             '.kht-pill-row{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;}',
             '.kht-pill-greg{font-weight:800;color:var(--text-main,#1d2e47);}',
             '.kht-pill-sep{opacity:.4;}',
             '.kht-pill-hijri{font-weight:700;color:var(--primary,#286ce8);}',
             '.kht-pill-next{font-size:.74rem;font-weight:700;color:var(--text-muted,#64748b);width:100%;}',
             '.kht-pill-next strong{color:var(--text-main,#1d2e47);}',
-            '@media (max-width:980px){.kht-pill{left:16px;max-width:calc(100vw - 32px);padding:8px 12px;font-size:.75rem;}}',
+            '@media (max-width:980px){.kht-pill{left:16px;max-width:calc(100vw - 32px);padding:4px 8px 4px 4px;font-size:.75rem;}}',
             '.kht-modal-backdrop{position:fixed;inset:0;z-index:2600;background:rgba(4,9,20,0.72);display:none;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}',
             '.kht-modal-backdrop[data-open="true"]{display:flex;}',
             '.kht-modal{width:min(1040px,96vw);max-height:92vh;overflow-y:auto;background:var(--card-bg,#ffffff);color:var(--text-main,#1d2e47);border:1.5px solid var(--v35-stroke,#cbd5e1);border-radius:16px;padding:18px;box-shadow:0 24px 56px rgba(0,0,0,0.4);box-sizing:border-box;}',
             'body[data-theme="gece"] .kht-modal{background:#111e30;color:#eaf1fb;border-color:#22324d;}',
-            '.kht-modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--v35-stroke,#e2e8f0);}',
-            '.kht-modal-head h2{margin:0;font-size:1.12rem;font-weight:900;color:var(--text-main,#1d2e47);border:none;padding:0;}',
+            '.kht-modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--v35-stroke,#e2e8f0);flex-wrap:wrap;}',
+            '.kht-modal-head h2{margin:0;font-size:1.1rem;font-weight:900;color:var(--text-main,#1d2e47);border:none;padding:0;}',
+            '.kht-head-actions{display:flex;align-items:center;gap:8px;}',
+            '.kht-reset-pos{appearance:none;background:rgba(245,158,11,0.12);color:#b45309;border:1px solid rgba(245,158,11,0.4);border-radius:8px;padding:6px 10px;font-size:.76rem;font-weight:800;cursor:pointer;}',
+            'body[data-theme="gece"] .kht-reset-pos{background:rgba(245,158,11,0.18);color:#fcd34d;border-color:rgba(252,211,77,0.35);}',
             '.kht-close{appearance:none;background:var(--bg,#f1f5f9);color:var(--text-main,#1d2e47);border:1px solid var(--v35-stroke,#cbd5e1);border-radius:8px;width:34px;height:34px;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center;}',
             'body[data-theme="gece"] .kht-close{background:#0b1220;color:#eaf1fb;border-color:#22324d;}',
             '.kht-cols{display:grid;grid-template-columns:minmax(310px,1.05fr) minmax(320px,1fr);gap:18px;align-items:start;}',
@@ -5245,13 +5771,19 @@ function istekKontrolListesiAc(){
             'body[data-theme="gece"] .kht-badge-count{background:rgba(40,108,232,0.28);color:#93c5fd;}',
             '.kht-badge-past{background:rgba(100,116,139,0.16);color:var(--text-muted,#64748b);}',
             '.kht-badge-src{font-size:.63rem;padding:1px 6px;border-radius:6px;border:1px solid var(--v35-stroke,#cbd5e1);color:var(--text-muted,#64748b);}',
-            '@media (prefers-reduced-motion:reduce){.kht-pill,.kht-ev-btn{transition:none;}}'
+            '@media (prefers-reduced-motion:reduce){.kht-pill,.kht-drag-handle,.kht-ev-btn{transition:none;}}'
         ].join('\n');
         document.head.appendChild(st);
     }
 
+    function escapeTxt(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
     function updatePill() {
-        if (!state.pillBtn) return;
+        if (!state.triggerBtn) return;
         var today = state.todayYmd;
         var dmy = formatDMY(today);
         var wd = weekdayOf(today);
@@ -5264,22 +5796,92 @@ function istekKontrolListesiAc(){
             var prefix = d === 0 ? 'Bugün' : (d === 1 ? 'Yarın' : (d + ' gün sonra'));
             nextHtml = '<span class="kht-pill-next">📌 ' + prefix + ': <strong>' + escapeTxt(nextEv.title) + '</strong></span>';
         }
-        state.pillBtn.innerHTML =
+        state.triggerBtn.innerHTML =
             '<span class="kht-pill-row">' +
                 '<span class="kht-pill-greg">📅 ' + escapeTxt(dmy + ' ' + wd) + '</span>' +
                 '<span class="kht-pill-sep" aria-hidden="true">•</span>' +
                 '<span class="kht-pill-hijri">🌙 ' + escapeTxt(hijriStr) + '</span>' +
             '</span>' + nextHtml;
-        state.pillBtn.setAttribute('aria-label', 'Takvim: ' + dmy + ' ' + wd + ', ' + hijriStr + (nextEv ? '. Sıradaki özel gün: ' + nextEv.title : '') + '. Detaylı takvimi aç');
-        if (global.KlasikSaatWidget && typeof global.KlasikSaatWidget.reposition === 'function') {
-            global.KlasikSaatWidget.reposition();
-        }
+        state.triggerBtn.setAttribute('aria-label', 'Takvim: ' + dmy + ' ' + wd + ', ' + hijriStr + (nextEv ? '. Sıradaki özel gün: ' + nextEv.title : '') + '. Detaylı takvimi aç');
+        applyPillPosition();
     }
 
-    function escapeTxt(s) {
-        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    function bindPillDragEvents() {
+        var handle = state.handleBtn;
+        if (!handle || !state.pillWrap) return;
+
+        handle.addEventListener('pointerdown', function (e) {
+            if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+            var rect = state.pillWrap.getBoundingClientRect();
+            state.drag.active = true;
+            state.drag.moved = false;
+            state.drag.pointerId = e.pointerId;
+            state.drag.startX = e.clientX;
+            state.drag.startY = e.clientY;
+            state.drag.origLeft = rect.left;
+            state.drag.origTop = rect.top;
+            try { handle.setPointerCapture(e.pointerId); } catch (err) {}
         });
+
+        handle.addEventListener('pointermove', function (e) {
+            if (!state.drag.active || e.pointerId !== state.drag.pointerId) return;
+            var dx = e.clientX - state.drag.startX;
+            var dy = e.clientY - state.drag.startY;
+            if (!state.drag.moved) {
+                if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+                state.drag.moved = true;
+                state.pillWrap.classList.add('kht-dragging');
+            }
+            state.position = clampPillCoords(state.drag.origLeft + dx, state.drag.origTop + dy);
+            applyPillPosition();
+        });
+
+        function finishDrag(e) {
+            if (!state.drag.active || (e.pointerId !== undefined && e.pointerId !== state.drag.pointerId)) return;
+            try { handle.releasePointerCapture(state.drag.pointerId); } catch (err) {}
+            var wasMoved = state.drag.moved;
+            state.drag.active = false;
+            state.drag.moved = false;
+            state.drag.pointerId = null;
+            state.pillWrap.classList.remove('kht-dragging');
+            if (wasMoved && state.position) {
+                state.drag.suppressUntil = Date.now() + 260;
+                persistPosition();
+                announce('Takvim taşındı: soldan ' + state.position.x + ', üstten ' + state.position.y + ' piksel.');
+            }
+        }
+
+        handle.addEventListener('pointerup', finishDrag);
+        handle.addEventListener('pointercancel', finishDrag);
+        handle.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+        });
+
+        function moveByKeyboard(e) {
+            if (!e.altKey) return;
+            var dx = 0, dy = 0;
+            var step = e.shiftKey ? 48 : 16;
+            if (e.key === 'ArrowLeft') dx = -step;
+            else if (e.key === 'ArrowRight') dx = step;
+            else if (e.key === 'ArrowUp') dy = -step;
+            else if (e.key === 'ArrowDown') dy = step;
+            else return;
+
+            e.preventDefault();
+            e.stopPropagation();
+
+            var startPos = state.position;
+            if (!startPos && state.pillWrap) {
+                var r = state.pillWrap.getBoundingClientRect();
+                startPos = { x: Math.round(r.left), y: Math.round(r.top) };
+            }
+            if (!startPos) return;
+            KaraaslanTakvimWidget.setPosition(startPos.x + dx, startPos.y + dy);
+        }
+
+        handle.addEventListener('keydown', moveByKeyboard);
+        if (state.triggerBtn) state.triggerBtn.addEventListener('keydown', moveByKeyboard);
     }
 
     function renderCalendarGrid() {
@@ -5474,6 +6076,7 @@ function istekKontrolListesiAc(){
 
     function openModal() {
         if (!state.modalBackdrop || !state.modalEl) return;
+        if (Date.now() < state.drag.suppressUntil) return;
         state.lastFocus = document.activeElement;
         state.todayYmd = getTodayYmd(state.timeZone);
         state.pastExpanded = false; // Modal açıldığında geçmiş çekmece varsayılan KAPALI
@@ -5516,7 +6119,10 @@ function istekKontrolListesiAc(){
         modal.innerHTML =
             '<div class="kht-modal-head">' +
                 '<h2 id="kht-modal-title">📅 Hicrî &amp; Miladî Takvim ve Özel Günler</h2>' +
-                '<button type="button" class="kht-close" aria-label="Takvim penceresini kapat">×</button>' +
+                '<div class="kht-head-actions">' +
+                    '<button type="button" class="kht-reset-pos" id="kht-reset-pos-btn">↺ Konumu Sıfırla</button>' +
+                    '<button type="button" class="kht-close" aria-label="Takvim penceresini kapat">✕</button>' +
+                '</div>' +
             '</div>' +
             '<div class="kht-cols">' +
                 '<div class="kht-left">' +
@@ -5535,7 +6141,7 @@ function istekKontrolListesiAc(){
                         '<div class="kht-info-box" id="kht-info-hicri"></div>' +
                         '<div class="kht-info-box" id="kht-info-gun"></div>' +
                     '</div>' +
-                    '<p class="kht-warn">ℹ️ 2026 yılı dini günleri Diyanet verisiyle doğrulanmıştır; diğer yıllar çevrimdışı Umm al-Qura algoritmasıyla hesaplanır. Hicrî hesaplama ile resmî takvim arasında gözlemsel veya yöntemsel olarak yaklaşık 1 günlük fark oluşabilir.</p>' +
+                    '<p class="kht-warn">ℹ️ 2026 yılı dini günleri Diyanet verisiyle doğrulanmıştır; 2027 takvim tablosu dahildir, diğer yıllar çevrimdışı Umm al-Qura algoritmasıyla hesaplanır. Hicrî hesaplama ile resmî takvim arasında gözlemsel veya yöntemsel olarak yaklaşık 1 günlük fark oluşabilir.</p>' +
                 '</div>' +
                 '<div class="kht-right">' +
                     '<div class="kht-filters" role="group" aria-label="Özel gün filtreleri">' +
@@ -5551,6 +6157,9 @@ function istekKontrolListesiAc(){
         backdrop.appendChild(modal);
 
         modal.querySelector('.kht-close').addEventListener('click', closeModal);
+        modal.querySelector('#kht-reset-pos-btn').addEventListener('click', function () {
+            KaraaslanTakvimWidget.resetPosition();
+        });
         backdrop.addEventListener('click', function (e) { if (e.target === backdrop) closeModal(); });
 
         modal.querySelector('#kht-prev-month').addEventListener('click', function () {
@@ -5609,28 +6218,70 @@ function istekKontrolListesiAc(){
             if (state.mounted) return this;
             opts = opts || {};
             state.timeZone = opts.timeZone || 'Europe/Istanbul';
+            state.storageKey = opts.storageKey || 'karaaslanHome.calendar.settings';
+            state.zIndex = opts.zIndex !== undefined ? opts.zIndex : 210;
             state.todayYmd = getTodayYmd(state.timeZone);
             var p = parseYmd(state.todayYmd);
             state.viewYear = p.y;
             state.viewMonth = p.m;
             state.selectedYmd = state.todayYmd;
 
+            var saved = readStorage(state.storageKey);
+            if (saved && Object.prototype.hasOwnProperty.call(saved, 'position')) {
+                state.position = normalizePosition(saved.position);
+            } else {
+                state.position = normalizePosition(opts.position);
+            }
+
             injectStyles();
 
-            var pill = document.createElement('button');
-            pill.type = 'button';
-            pill.className = 'kht-pill';
-            pill.addEventListener('click', openModal);
-            document.body.appendChild(pill);
-            state.pillBtn = pill;
+            var pillWrap = document.createElement('div');
+            pillWrap.className = 'kht-pill';
+            pillWrap.style.setProperty('--kht-z', String(state.zIndex));
+            pillWrap.setAttribute('data-positioned', state.position ? 'true' : 'false');
+
+            var handleBtn = document.createElement('button');
+            handleBtn.type = 'button';
+            handleBtn.className = 'kht-drag-handle';
+            handleBtn.title = 'Takvimi sürükleyerek taşıyın veya Alt+Ok tuşlarıyla konumlandırın';
+            handleBtn.appendChild(createGripSvg());
+
+            var triggerBtn = document.createElement('button');
+            triggerBtn.type = 'button';
+            triggerBtn.className = 'kht-pill-trigger';
+            triggerBtn.title = 'Detaylı Hicrî ve Miladî takvimi aç';
+            triggerBtn.addEventListener('click', openModal);
+
+            var srRegion = document.createElement('span');
+            srRegion.className = 'kht-sr-only';
+            srRegion.setAttribute('aria-live', 'polite');
+            srRegion.setAttribute('aria-atomic', 'true');
+
+            pillWrap.appendChild(handleBtn);
+            pillWrap.appendChild(triggerBtn);
+            pillWrap.appendChild(srRegion);
+            document.body.appendChild(pillWrap);
+
+            state.pillWrap = pillWrap;
+            state.handleBtn = handleBtn;
+            state.triggerBtn = triggerBtn;
+            state.srRegion = srRegion;
+
+            bindPillDragEvents();
 
             var built = buildModal();
             state.modalBackdrop = built.backdrop;
             state.modalEl = built.modal;
             document.body.appendChild(state.modalBackdrop);
 
+            global.addEventListener('resize', function () {
+                clearTimeout(state.resizeTimer);
+                state.resizeTimer = setTimeout(applyPillPosition, 60);
+            });
+
             state.mounted = true;
             updatePill();
+            setTimeout(applyPillPosition, 150);
 
             // Gece yarısı gün değişimini dakikada bir kontrol et (her saniye yeniden render etmez)
             state.dayCheckTimer = setInterval(function () {
@@ -5650,6 +6301,33 @@ function istekKontrolListesiAc(){
         },
         open: openModal,
         close: closeModal,
+        setPosition: function (x, y) {
+            var pos = normalizePosition({ x: x, y: y });
+            if (!pos) return this;
+            state.position = state.mounted ? clampPillCoords(pos.x, pos.y) : pos;
+            if (state.mounted) {
+                applyPillPosition();
+                persistPosition();
+                announce('Takvim konumu güncellendi: soldan ' + state.position.x + ', üstten ' + state.position.y + ' piksel.');
+            }
+            return this;
+        },
+        resetPosition: function () {
+            state.position = null;
+            if (state.mounted) {
+                applyPillPosition();
+                persistPosition();
+                announce('Takvim konumu varsayılan sol alt köşeye sıfırlandı.');
+            }
+            return this;
+        },
+        getSettings: function () {
+            return {
+                position: state.position ? { x: state.position.x, y: state.position.y } : null,
+                storageKey: state.storageKey,
+                timeZone: state.timeZone
+            };
+        },
         verifiedTurkeyDates: verifiedTurkeyDates,
         getEventsForYear: getEventsForYear,
         getWindowEvents: getWindowEvents
@@ -5660,13 +6338,18 @@ function istekKontrolListesiAc(){
     global.v44TakvimAc = function () { KaraaslanTakvimWidget.open(); };
 
     function bootWidgets() {
-        KaraaslanTakvimWidget.mount({ timeZone: 'Europe/Istanbul' });
+        KaraaslanTakvimWidget.mount({
+            timeZone: 'Europe/Istanbul',
+            storageKey: 'karaaslanHome.calendar.settings',
+            zIndex: 210
+        });
         if (global.KlasikSaatWidget && typeof global.KlasikSaatWidget.mount === 'function') {
             global.KlasikSaatWidget.mount({
-                mode: 'analog',
+                mode: 'analog-digital',
                 scale: 2,
                 storageKey: 'karaaslanHome.clock.settings',
                 timeZone: 'Europe/Istanbul',
+                zIndex: 220,
                 avoidSelector: '.kht-pill'
             });
         }
